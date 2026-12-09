@@ -19,11 +19,13 @@ import {
   MapPin,
   Menu,
   Package,
+  Settings,
   Sliders,
   Store,
   TrendingUp,
   Truck,
   Users,
+  Warehouse,
   MessageSquare,
   X,
 } from 'lucide-react'
@@ -50,6 +52,7 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
     items: [
       { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, exact: true },
       { label: 'Finance & profit', to: '/admin/finance', icon: TrendingUp, exact: false },
+      { label: 'Settings', to: '/admin/settings', icon: Settings, exact: false },
     ],
   },
   {
@@ -69,6 +72,7 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
       { label: 'Product overview', to: '/admin/products/overview', icon: Boxes, exact: true },
       { label: 'Product images', to: '/admin/product-images', icon: Image, exact: false },
       { label: 'Product variants', to: '/admin/product-variants', icon: Sliders, exact: false },
+      { label: 'Inventory', to: '/admin/inventory', icon: Warehouse, exact: true },
       { label: 'Categories', to: '/admin/categories', icon: FolderTree, exact: false },
       { label: 'Posters', to: '/admin/posters', icon: GalleryHorizontalEnd, exact: false },
       { label: 'Collections', to: '/admin/collections', icon: Layers, exact: false },
@@ -103,6 +107,10 @@ const navLinkClasses = (isActive: boolean) =>
       ? 'bg-ink text-paper shadow-xs font-semibold'
       : 'text-graphite hover:bg-bone hover:text-ink',
   ].join(' ')
+
+/** Tailwind-only thin scrollbar for nav lists. */
+const navScrollClasses =
+  'min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:thin] [scrollbar-color:#c0c0c0_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-graphite/30 hover:[&::-webkit-scrollbar-thumb]:bg-graphite/50'
 
 const Mark = ({ className = '' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden className={className}>
@@ -168,7 +176,7 @@ export function AdminLayout() {
   }
 
   const renderNavList = (onNavigate?: () => void) => (
-    <div className="space-y-4">
+    <div className="space-y-4 pr-1">
       {NAV_GROUPS.map((group) => (
         <div key={group.title}>
           <p className="px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-graphite/70">
@@ -255,7 +263,7 @@ export function AdminLayout() {
           </div>
 
           {/* Nav links */}
-          <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+          <nav aria-label="Admin" className={navScrollClasses}>
             {renderNavList()}
           </nav>
         </div>
@@ -424,7 +432,7 @@ export function AdminLayout() {
                 </div>
               </div>
 
-              <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+              <nav aria-label="Admin" className={navScrollClasses}>
                 {renderNavList(() => setMobileOpen(false))}
               </nav>
 

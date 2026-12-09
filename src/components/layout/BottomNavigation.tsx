@@ -41,10 +41,6 @@ export function BottomNavigation() {
       aria-label="Mobile navigation"
       className="fixed bottom-4 left-4 right-4 z-50 lg:hidden"
     >
-      {/* 
-        The container is a floating pill. 
-        We use pb-2 to give space for the active circle to pop up.
-      */}
       <div className="relative mx-auto max-w-md bg-white/95 backdrop-blur-xl border border-gray-200 shadow-[0_10px_40px_rgba(0,0,0,0.08)] rounded-full h-[72px] flex items-center justify-between px-2">
         
         {NAV_ITEMS.map((item) => {

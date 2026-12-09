@@ -105,6 +105,8 @@ describe('Customer Dashboard Overview', () => {
       login: vi.fn(),
       loginWithGoogle: vi.fn(),
       logout: vi.fn(),
+      refreshUser: vi.fn(),
+      clearSession: vi.fn(),
       requireLogin: vi.fn(),
     })
   })

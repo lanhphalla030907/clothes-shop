@@ -1,4 +1,4 @@
-import { apiGetOne, apiPost } from '@/lib/api/client'
+import { apiGetOne, apiPatch, apiPost } from '@/lib/api/client'
 import { API } from '@/lib/api/config'
 import { ApiError, isApiError, toUserMessage } from '@/lib/api/errors'
 import type { AuthSession, AuthUser, Credentials, RegisterInput } from './authTypes'
@@ -133,6 +133,60 @@ export const fetchCurrentUser = async (signal?: AbortSignal): Promise<AuthUser> 
   }
 
   return user
+}
+
+export type UpdateProfileInput = {
+  firstName?: string
+  lastName?: string
+  phone?: string | null
+}
+
+export const updateMyProfile = async (input: UpdateProfileInput): Promise<AuthUser> => {
+  const user = await apiPatch<AuthUser>(API.me, input)
+  if (typeof user?.id !== 'string' || user.id.length === 0) {
+    throw new ApiError('Your profile could not be updated.', { kind: 'unknown' })
+  }
+  return user
+}
+
+export type ChangePasswordInput = {
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
+}
+
+export const changeMyPassword = async (input: ChangePasswordInput): Promise<string> => {
+  const result = await apiPost<{ message?: string }>(API.changePassword, input)
+  if (result === undefined || typeof result.message !== 'string' || result.message.length === 0) {
+    throw new ApiError('Your password could not be changed.', { kind: 'unknown' })
+  }
+  return result.message
+}
+
+export const profileUpdateErrorMessage = (error: unknown): string => {
+  if (isApiError(error)) {
+    if (error.kind === 'validation') {
+      return error.details[0] ?? 'Check the details you entered and try again.'
+    }
+    if (error.kind === 'unauthorized') {
+      return 'Please sign in again to update your profile.'
+    }
+  }
+
+  return toUserMessage(error)
+}
+
+export const changePasswordErrorMessage = (error: unknown): string => {
+  if (isApiError(error)) {
+    if (error.kind === 'validation') {
+      return error.details[0] ?? 'Check your password details and try again.'
+    }
+    if (error.kind === 'unauthorized') {
+      return 'Please sign in again to change your password.'
+    }
+  }
+
+  return toUserMessage(error)
 }
 
 /**

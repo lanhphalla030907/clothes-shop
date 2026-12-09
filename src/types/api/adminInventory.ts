@@ -59,3 +59,73 @@ export interface StockAlertsQuery {
   status?: StockAlertFilter
   search?: string
 }
+
+export type InventoryMovementType = 'IN' | 'OUT'
+
+export type InventoryMovementReason =
+  | 'RESTOCK'
+  | 'SUPPLIER_RECEIPT'
+  | 'RETURN_TO_STOCK'
+  | 'DAMAGE'
+  | 'LOSS'
+  | 'MANUAL_CORRECTION'
+  | 'ADJUSTMENT'
+  | 'OTHER'
+
+export const INVENTORY_MOVEMENT_REASONS: Record<InventoryMovementType, InventoryMovementReason[]> = {
+  IN: ['RESTOCK', 'SUPPLIER_RECEIPT', 'RETURN_TO_STOCK', 'MANUAL_CORRECTION', 'ADJUSTMENT', 'OTHER'],
+  OUT: ['DAMAGE', 'LOSS', 'MANUAL_CORRECTION', 'ADJUSTMENT', 'OTHER'],
+}
+
+export const INVENTORY_MOVEMENT_REASON_LABELS: Record<InventoryMovementReason, string> = {
+  RESTOCK: 'Restock',
+  SUPPLIER_RECEIPT: 'Supplier receipt',
+  RETURN_TO_STOCK: 'Return to stock',
+  DAMAGE: 'Damage',
+  LOSS: 'Loss',
+  MANUAL_CORRECTION: 'Manual correction',
+  ADJUSTMENT: 'Adjustment',
+  OTHER: 'Other',
+}
+
+export interface CreateInventoryMovementRequest {
+  movementType: InventoryMovementType
+  quantity: number
+  reason: InventoryMovementReason
+  note?: string
+}
+
+export interface InventoryMovementAdmin {
+  id: string
+  name: string
+  email: string
+}
+
+export interface InventoryMovement {
+  id: UUID
+  inventoryId: UUID | null
+  variantId: UUID | null
+  productId: UUID | null
+  movementType: InventoryMovementType
+  quantity: number
+  previousPhysicalQuantity: number
+  newPhysicalQuantity: number
+  previousReservedQuantity: number
+  reason: InventoryMovementReason
+  note: string | null
+  createdByAdmin: InventoryMovementAdmin
+  createdAt: string
+}
+
+export interface InventoryMovementListResponse {
+  items: InventoryMovement[]
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export interface InventoryMovementResult {
+  movement: InventoryMovement
+  inventory: import('./catalogue').Inventory
+}

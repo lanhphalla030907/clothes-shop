@@ -1,14 +1,20 @@
 import type { StockAlertSummary } from '@/types/api'
-import { PackageCheck, PackageMinus, PackageX } from 'lucide-react'
+import { Boxes, PackageCheck, PackageMinus, PackageX } from 'lucide-react'
 import { AdminStatCard } from '@/components/admin/AdminStatCard'
 
 const SUMMARY_CARDS: Array<{
-  key: keyof Omit<StockAlertSummary, 'total'>
+  key: keyof StockAlertSummary
   label: string
   hint: string
   icon: typeof PackageCheck
-  status: 'success' | 'warning' | 'danger'
+  status?: 'success' | 'warning' | 'danger'
 }> = [
+  {
+    key: 'total',
+    label: 'Total variants',
+    hint: 'With an inventory row',
+    icon: Boxes,
+  },
   {
     key: 'inStock',
     label: 'In stock',
@@ -35,27 +41,35 @@ const SUMMARY_CARDS: Array<{
 type InventorySummaryProps = {
   summary: StockAlertSummary | undefined
   loading?: boolean
+  /** Include the count of variants that have an inventory row. */
+  showTotal?: boolean
   className?: string
 }
 
 export function InventorySummary({
   summary,
   loading = false,
+  showTotal = false,
   className = '',
 }: InventorySummaryProps) {
   const ready = summary !== undefined && !loading
+  const cards = showTotal
+    ? SUMMARY_CARDS
+    : SUMMARY_CARDS.filter((card) => card.key !== 'total')
 
   return (
     <div
       className={`grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 ${className}`}
     >
-      {SUMMARY_CARDS.map((card) => {
+      {cards.map((card) => {
         const Icon = card.icon
         return (
           <div
             key={card.key}
             role="group"
-            aria-label={`${card.label} variants`}
+            aria-label={
+              card.key === 'total' ? card.label : `${card.label} variants`
+            }
           >
             <AdminStatCard
               key={card.key}
@@ -64,7 +78,12 @@ export function InventorySummary({
               loading={!ready}
               hint={card.hint}
               icon={Icon}
-              emphasis={card.status !== 'success' && ready && summary[card.key] > 0}
+              emphasis={
+                card.status !== undefined &&
+                card.status !== 'success' &&
+                ready &&
+                summary[card.key] > 0
+              }
             />
           </div>
         )

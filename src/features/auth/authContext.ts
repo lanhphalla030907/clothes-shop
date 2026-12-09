@@ -17,6 +17,10 @@ export interface AuthContextValue {
   loginWithGoogle: (idToken: string, nonce?: string) => Promise<boolean>
   /** Forgets the token and the user. The API has no logout endpoint to call. */
   logout: () => Promise<void>
+  /** Re-reads the authenticated user from the server and updates local state. */
+  refreshUser: () => Promise<AuthUser | null>
+  /** Clears local auth state without calling the server logout endpoint. */
+  clearSession: () => void
   /**
    * The single entry point for a customer-only action attempted without a
    * session. Shows the standard sign-in dialog and offers a validated return.

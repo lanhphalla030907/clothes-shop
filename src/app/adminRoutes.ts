@@ -14,6 +14,7 @@ const ProductOverview = lazy(() => import('@/pages/admin/products/ProductOvervie
 const ProductEdit = lazy(() => import('@/pages/admin/products/ProductEdit'))
 const ProductImagesIndex = lazy(() => import('@/pages/admin/product-images/ProductImagesIndex'))
 const ProductVariantsIndex = lazy(() => import('@/pages/admin/product-variants/ProductVariantsIndex'))
+const InventoryManagement = lazy(() => import('@/pages/admin/inventory/InventoryManagement'))
 const CategoriesIndex = lazy(() => import('@/pages/admin/categories/CategoriesIndex'))
 const PostersIndex = lazy(() => import('@/pages/admin/posters/PostersIndex'))
 const CollectionsIndex = lazy(() => import('@/pages/admin/collections/CollectionsIndex'))
@@ -28,6 +29,7 @@ const NextDropsIndex = lazy(() => import('@/pages/admin/next-drops/NextDropsInde
 const DeliveryStaffIndex = lazy(() => import('@/pages/admin/delivery-staff/DeliveryStaffIndex'))
 const UserRolesIndex = lazy(() => import('@/pages/admin/user-roles/UserRolesIndex'))
 const FeedbackIndex = lazy(() => import('@/pages/admin/feedback/FeedbackIndex'))
+const AdminSettings = lazy(() => import('@/pages/admin/settings/AdminSettings'))
 
 export const adminRoutes: RouteObject[] = [
   {
@@ -48,6 +50,7 @@ export const adminRoutes: RouteObject[] = [
           { path: 'products/:productId', Component: ProductEdit },
           { path: 'product-images', Component: ProductImagesIndex },
           { path: 'product-variants', Component: ProductVariantsIndex },
+          { path: 'inventory', Component: InventoryManagement },
           { path: 'categories', Component: CategoriesIndex },
           { path: 'posters', Component: PostersIndex },
           { path: 'collections', Component: CollectionsIndex },
@@ -62,6 +65,7 @@ export const adminRoutes: RouteObject[] = [
           { path: 'promotions', Component: PromotionsIndex },
           { path: 'next-drops', Component: NextDropsIndex },
           { path: 'feedback', Component: FeedbackIndex },
+          { path: 'settings', Component: AdminSettings },
         ],
       },
     ],

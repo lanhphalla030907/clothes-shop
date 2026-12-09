@@ -15,14 +15,6 @@ type AccountMenuProps = {
   bagCount: number
   wishlistCount: number
 }
-
-/**
- * The signed-in account menu in the storefront header.
- *
- * It is a disclosure, not a `role="menu"` widget: the contents are ordinary
- * links in DOM order, so Tab works without a custom key map. Escape closes and
- * returns focus to the trigger; a click outside and any route change also close.
- */
 export function AccountMenu({ onSignOut, bagCount, wishlistCount }: AccountMenuProps) {
   const { user } = useAuth()
   const { pathname } = useLocation()

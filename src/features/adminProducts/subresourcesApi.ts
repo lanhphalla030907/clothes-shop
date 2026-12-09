@@ -16,6 +16,9 @@ import type {
   BulkInventoryRequest,
   BulkVariantCostRequest,
   Inventory,
+  InventoryMovementListResponse,
+  InventoryMovementResult,
+  CreateInventoryMovementRequest,
   ProductImage,
   ProductOptionDraft,
   ProductOptionsConfiguration,
@@ -259,6 +262,30 @@ export const bulkUpdateAdminInventory = async (
   requireEntity(
     await apiPatch<Inventory[]>(bulkInventoryPath(productId), body),
     "The catalogue did not return the updated stock records.",
+  );
+
+export const createAdminInventoryMovement = async (
+  productId: UUID,
+  variantId: UUID,
+  body: CreateInventoryMovementRequest,
+): Promise<InventoryMovementResult> =>
+  requireEntity(
+    await apiPost<InventoryMovementResult>(`${inventoryPath(productId, variantId)}/movements`, body),
+    "The catalogue did not return the saved stock movement.",
+  );
+
+export const fetchAdminInventoryMovements = async (
+  productId: UUID,
+  variantId: UUID,
+  query: { page: number; limit: number },
+  signal?: AbortSignal,
+): Promise<InventoryMovementListResponse> =>
+  requireEntity(
+    await apiGetOne<InventoryMovementListResponse>(`${inventoryPath(productId, variantId)}/movements`, {
+      query: { page: String(query.page), limit: String(query.limit) },
+      signal,
+    }),
+    "The catalogue did not return stock movement history.",
   );
 
 /* --------------------------------- images --------------------------------- */

@@ -22,6 +22,7 @@ import { useMutation } from "@/hooks/useMutation";
 import { useFeedback } from "@/context/feedbackContext";
 import { toUserMessage } from "@/lib/api/errors";
 import type { Inventory, UUID } from "@/types/api";
+import { InventoryMovementPanel } from "@/features/adminProducts/components/InventoryMovementPanel";
 
 const InventoryEditor = ({
   inventory,
@@ -240,6 +241,15 @@ export function VariantDetails({
             onSubmit={(values) => {
               if (stock === null) return createMutation.run(values);
               return updateMutation.run({ inventory: stock, values });
+            }}
+          />
+          <InventoryMovementPanel
+            productId={productId}
+            variantId={variantId}
+            inventory={stock}
+            onChanged={() => {
+              inventory.refetch();
+              onInventoryChanged();
             }}
           />
         </div>

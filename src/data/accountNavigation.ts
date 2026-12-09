@@ -1,4 +1,4 @@
-import { Heart, LayoutDashboard, MapPin, Receipt, ShoppingBag, UserRound, MessageSquare } from 'lucide-react'
+import { Heart, LayoutDashboard, MapPin, Receipt, Settings, ShoppingBag, UserRound, MessageSquare } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export type AccountNavItem = {
@@ -21,6 +21,7 @@ export const accountNavigation: readonly AccountNavGroup[] = [
       { label: 'Overview', to: '/account', icon: LayoutDashboard },
       { label: 'Orders', to: '/account/orders', icon: Receipt },
       { label: 'Profile', to: '/account/profile', icon: UserRound },
+      { label: 'Settings', to: '/account/settings', icon: Settings },
     ],
   },
   {

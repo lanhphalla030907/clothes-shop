@@ -28,6 +28,7 @@ const Addresses = lazy(() => import('@/pages/account/Addresses'))
 const AccountCheckout = lazy(() => import('@/pages/account/Checkout'))
 const Profile = lazy(() => import('@/pages/account/Profile'))
 const AccountFeedback = lazy(() => import('@/pages/account/Feedback'))
+const AccountSettings = lazy(() => import('@/pages/account/Settings'))
 const Notifications = lazy(() => import('@/pages/account/Notifications'))
 const DeliveryDashboard = lazy(() => import('@/pages/delivery/DeliveryDashboard'))
 
@@ -73,6 +74,7 @@ export const routes: RouteObject[] = [
               { path: 'checkout', Component: AccountCheckout },
               { path: 'checkout/:orderId', Component: AccountCheckout },
               { path: 'profile', Component: Profile },
+              { path: 'settings', Component: AccountSettings },
               { path: 'feedback', Component: AccountFeedback },
             ],
           },

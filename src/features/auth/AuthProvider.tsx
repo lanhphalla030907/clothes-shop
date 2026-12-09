@@ -276,6 +276,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoginError(null)
   }, [])
 
+  const clearSession = useCallback(() => {
+    clearAccessToken()
+    setUser(null)
+    setLoginError(null)
+  }, [])
+
+  const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
+    try {
+      const me = await fetchCurrentUser()
+      setUser(me)
+      return me
+    } catch (error) {
+      if (isApiError(error) && error.status === 401) {
+        clearAccessToken()
+        setUser(null)
+      }
+      return null
+    }
+  }, [])
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -286,9 +306,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       loginWithGoogle,
       logout,
+      refreshUser,
+      clearSession,
       requireLogin,
     }),
-    [user, isInitializing, isLoginPending, loginError, login, loginWithGoogle, logout, requireLogin],
+    [user, isInitializing, isLoginPending, loginError, login, loginWithGoogle, logout, refreshUser, clearSession, requireLogin],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

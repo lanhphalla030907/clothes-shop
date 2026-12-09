@@ -44,6 +44,7 @@ export const API = {
   login: '/auth/login',
   forgotPassword: '/auth/forgot-password',
   resetPassword: '/auth/reset-password',
+  changePassword: '/auth/change-password',
   googleLogin: '/auth/google',
   refresh: '/auth/refresh',
   logout: '/auth/logout',
