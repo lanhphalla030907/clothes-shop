@@ -6,17 +6,6 @@ import type {
   ProductStatus,
   UpdateProductRequest,
 } from '@/types/api'
-
-/**
- * Product form rules, mirroring `CreateProductDto` / `AdminUpdateProductDto`.
- *
- * A mirror, not the source of truth: the server trims and normalises *before*
- * it validates, and runs `forbidNonWhitelisted`, so whatever this file accepts
- * can still be refused. Its job is just that an administrator is told about a
- * too-long name while typing, rather than by the API after pressing Save.
- */
-
-/** Mirrors the `products` column widths. */
 export const PRODUCT_LIMITS = {
   name: 200,
   slug: 220,
@@ -104,13 +93,7 @@ const priceError = (value: string): string | undefined => {
   return undefined
 }
 
-/**
- * Whether an editable form differs from the stored record.
- *
- * Values are canonicalised before comparison so nothing counts as "changed"
- * purely because of normalisation (typing `129` in a field the server stores as
- * `129.00`). The stored record is the baseline.
- */
+
 export const hasProductChanges = (values: ProductFormValues, product: Product): boolean => {
   const description = values.description.trim() === '' ? null : values.description
 
@@ -124,16 +107,6 @@ export const hasProductChanges = (values: ProductFormValues, product: Product): 
     values.isActive !== product.isActive
   )
 }
-
-/**
- * The partial PATCH body, containing only the fields that actually changed.
- *
- * The backend treats an omitted field as untouched, so sending everything would
- * write value-for-value; sending only the diff keeps `updatedAt` honest and
- * avoids touching columns the admin never meant to change. `description` is the
- * one field where `null` is meaningful (clear it), so a blank box that began as
- * blank is left out, not sent as a no-op.
- */
 export const buildUpdateProductRequest = (
   values: ProductFormValues,
   product: Product,

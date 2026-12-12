@@ -83,6 +83,19 @@ describe('admin user API', () => {
     expect(getMock).toHaveBeenCalledWith('/admin/users', { signal: undefined, query: { page: 2, limit: 10 } })
   })
 
+  it('forwards a search term and role filter to the admin user list', async () => {
+    const page = { items: [staff], pagination: { page: 1, limit: 10, total: 1, totalPages: 1 } }
+    getMock.mockResolvedValue(page)
+
+    await expect(
+      fetchAdminUsers({ page: 1, limit: 10, role: 'CASHIER', search: 'Grace Hopper' }),
+    ).resolves.toEqual(page)
+    expect(getMock).toHaveBeenCalledWith('/admin/users', {
+      signal: undefined,
+      query: { page: 1, limit: 10, role: 'CASHIER', search: 'Grace Hopper' },
+    })
+  })
+
   it('patches only the role to the role-change endpoint', async () => {
     patchMock.mockResolvedValue({ ...staff, role: 'ADMIN' })
 

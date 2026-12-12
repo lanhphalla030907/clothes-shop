@@ -461,6 +461,44 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* POS Receipt print styles */
+@media print {
+  @page {
+    margin: 0;
+    size: 80mm auto;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #pos-receipt,
+  #pos-receipt * {
+    visibility: visible;
+  }
+
+  #pos-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    padding: 0;
+    margin: 0;
+  }
+
+  #pos-receipt > div {
+    width: 80mm;
+    max-width: none;
+    margin: 0;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
 /* Finance trend redraw — the chart rises and fades in when filters change. */
 @keyframes chart-enter {
   from {

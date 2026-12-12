@@ -1,0 +1,1 @@
+export { POSReceipt } from './POSReceipt'

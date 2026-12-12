@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminUserPage, AdminUserRecord } from '@/types/api'
@@ -56,5 +56,121 @@ describe('UserRolesManagement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
     await waitFor(() => expect(roleMock).toHaveBeenCalledWith('user-2', 'ADMIN'))
     await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith({ page: 2, limit: 10 }, expect.any(AbortSignal)))
+  })
+
+  it('debounces a full-name search and returns to the first page', async () => {
+    render(<UserRolesManagement />)
+    await screen.findByText('Grace Hopper')
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText('Ada Hopper')
+
+    fireEvent.change(screen.getByLabelText('Search users'), {
+      target: { value: '  Grace Hopper  ' },
+    })
+
+    // The input updates immediately but the request waits for the debounce.
+    expect((screen.getByLabelText('Search users') as HTMLInputElement).value).toBe('  Grace Hopper  ')
+    expect(fetchMock).toHaveBeenLastCalledWith({ page: 2, limit: 10 }, expect.any(AbortSignal))
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        { page: 1, limit: 10, search: 'Grace Hopper' },
+        expect.any(AbortSignal),
+      ),
+    )
+  })
+
+  it('searches by email and keeps the role filter in the same request', async () => {
+    render(<UserRolesManagement />)
+    await screen.findByText('Grace Hopper')
+
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'CASHIER' } })
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        { page: 1, limit: 10, role: 'CASHIER' },
+        expect.any(AbortSignal),
+      ),
+    )
+
+    fireEvent.change(screen.getByLabelText('Search users'), {
+      target: { value: 'grace@example.test' },
+    })
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        { page: 1, limit: 10, role: 'CASHIER', search: 'grace@example.test' },
+        expect.any(AbortSignal),
+      ),
+    )
+  })
+
+  it('clears the search, returning to the unfiltered first page', async () => {
+    render(<UserRolesManagement />)
+    await screen.findByText('Grace Hopper')
+
+    fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'ada' } })
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        { page: 1, limit: 10, search: 'ada' },
+        expect.any(AbortSignal),
+      ),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenLastCalledWith({ page: 1, limit: 10 }, expect.any(AbortSignal)),
+    )
+    expect((screen.getByLabelText('Search users') as HTMLInputElement).value).toBe('')
+  })
+
+  it('shows a no-matches state with a way back when a search returns nothing', async () => {
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue({
+      items: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+    })
+
+    render(<UserRolesManagement />)
+    expect(await screen.findByText('No users to manage')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'nobody' } })
+
+    expect(await screen.findByText('No matching users')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(await screen.findByText('No users to manage')).toBeTruthy()
+  })
+
+  it('assigns CASHIER from the role dialog', async () => {
+    roleMock.mockResolvedValue({ ...user, role: 'CASHIER' })
+    render(<UserRolesManagement />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change role' }))
+
+    expect(within(screen.getByRole('dialog')).getByRole('option', { name: 'CASHIER' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('New role'), { target: { value: 'CASHIER' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
+
+    await waitFor(() => expect(roleMock).toHaveBeenCalledWith('user-id', 'CASHIER'))
+    expect(feedback.confirmFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('CASHIER') }),
+    )
+  })
+
+  it('starts a CASHIER user on CASHIER and allows another permitted role', async () => {
+    const cashier: AdminUserRecord = { ...user, role: 'CASHIER' }
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue({
+      items: [cashier],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    })
+    roleMock.mockResolvedValue({ ...cashier, role: 'DELIVERY_STAFF' })
+
+    render(<UserRolesManagement />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change role' }))
+
+    const select = screen.getByLabelText('New role') as HTMLSelectElement
+    expect(select.value).toBe('CASHIER')
+    fireEvent.change(select, { target: { value: 'DELIVERY_STAFF' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
+
+    await waitFor(() => expect(roleMock).toHaveBeenCalledWith('user-id', 'DELIVERY_STAFF'))
   })
 })

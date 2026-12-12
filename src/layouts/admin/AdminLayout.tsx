@@ -19,6 +19,7 @@ import {
   MapPin,
   Menu,
   Package,
+  ReceiptText,
   Settings,
   Sliders,
   Store,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { displayName, useAuth } from '@/features/auth/useAuth'
+import type { Role } from '@/features/auth/authTypes'
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll'
 import { NotificationCenter } from '@/features/notifications/NotificationCenter'
 
@@ -39,6 +41,7 @@ type NavItem = {
   to: string
   icon: LucideIcon
   exact: boolean
+  roles: ReadonlyArray<Role>
 }
 
 type NavGroup = {
@@ -50,53 +53,52 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
   {
     title: 'Overview',
     items: [
-      { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, exact: true },
-      { label: 'Finance & profit', to: '/admin/finance', icon: TrendingUp, exact: false },
-      { label: 'Settings', to: '/admin/settings', icon: Settings, exact: false },
+      { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, exact: true, roles: ['ADMIN'] },
+      { label: 'Finance & profit', to: '/admin/finance', icon: TrendingUp, exact: false, roles: ['ADMIN'] },
+      { label: 'Settings', to: '/admin/settings', icon: Settings, exact: false, roles: ['ADMIN'] },
+      { label: 'POS', to: '/admin/pos', icon: ReceiptText, exact: true, roles: ['ADMIN', 'CASHIER'] },
     ],
   },
   {
     title: 'Commerce',
     items: [
-      { label: 'Orders', to: '/admin/orders', icon: ClipboardList, exact: false },
-      { label: 'Promotions', to: '/admin/promotions', icon: BadgePercent, exact: false },
-      { label: 'Next drops', to: '/admin/next-drops', icon: Clock, exact: false },
-      { label: 'COD dashboard', to: '/admin/cod-dashboard', icon: CreditCard, exact: false },
-      { label: 'COD reconciliation', to: '/admin/cod-reconciliation', icon: FileClock, exact: false },
+      { label: 'Orders', to: '/admin/orders', icon: ClipboardList, exact: false, roles: ['ADMIN'] },
+      { label: 'Promotions', to: '/admin/promotions', icon: BadgePercent, exact: false, roles: ['ADMIN'] },
+      { label: 'Next drops', to: '/admin/next-drops', icon: Clock, exact: false, roles: ['ADMIN'] },
+      { label: 'COD dashboard', to: '/admin/cod-dashboard', icon: CreditCard, exact: false, roles: ['ADMIN'] },
+      { label: 'COD reconciliation', to: '/admin/cod-reconciliation', icon: FileClock, exact: false, roles: ['ADMIN'] },
     ],
   },
   {
     title: 'Catalogue',
     items: [
-      { label: 'Products', to: '/admin/products', icon: Package, exact: false },
-      { label: 'Product overview', to: '/admin/products/overview', icon: Boxes, exact: true },
-      { label: 'Product images', to: '/admin/product-images', icon: Image, exact: false },
-      { label: 'Product variants', to: '/admin/product-variants', icon: Sliders, exact: false },
-      { label: 'Inventory', to: '/admin/inventory', icon: Warehouse, exact: true },
-      { label: 'Categories', to: '/admin/categories', icon: FolderTree, exact: false },
-      { label: 'Posters', to: '/admin/posters', icon: GalleryHorizontalEnd, exact: false },
-      { label: 'Collections', to: '/admin/collections', icon: Layers, exact: false },
+      { label: 'Products', to: '/admin/products', icon: Package, exact: false, roles: ['ADMIN'] },
+      { label: 'Product overview', to: '/admin/products/overview', icon: Boxes, exact: true, roles: ['ADMIN'] },
+      { label: 'Product images', to: '/admin/product-images', icon: Image, exact: false, roles: ['ADMIN'] },
+      { label: 'Product variants', to: '/admin/product-variants', icon: Sliders, exact: false, roles: ['ADMIN'] },
+      { label: 'Inventory', to: '/admin/inventory', icon: Warehouse, exact: true, roles: ['ADMIN'] },
+      { label: 'Categories', to: '/admin/categories', icon: FolderTree, exact: false, roles: ['ADMIN'] },
+      { label: 'Posters', to: '/admin/posters', icon: GalleryHorizontalEnd, exact: false, roles: ['ADMIN'] },
+      { label: 'Collections', to: '/admin/collections', icon: Layers, exact: false, roles: ['ADMIN'] },
     ],
   },
   {
     title: 'Logistics',
     items: [
-      { label: 'Delivery staff', to: '/admin/delivery-staff', icon: Truck, exact: false },
-      { label: 'Shipping providers', to: '/admin/shipping-providers', icon: Truck, exact: false },
-      { label: 'COD eligibility', to: '/admin/cod-areas', icon: MapPin, exact: false },
+      { label: 'Delivery staff', to: '/admin/delivery-staff', icon: Truck, exact: false, roles: ['ADMIN'] },
+      { label: 'Shipping providers', to: '/admin/shipping-providers', icon: Truck, exact: false, roles: ['ADMIN'] },
+      { label: 'COD eligibility', to: '/admin/cod-areas', icon: MapPin, exact: false, roles: ['ADMIN'] },
     ],
   },
   {
     title: 'Customers',
     items: [
-      { label: 'Customers', to: '/admin/customers', icon: Users, exact: true },
-      { label: 'User roles', to: '/admin/user-roles', icon: Users, exact: false },
-      { label: 'Feedback', to: '/admin/feedback', icon: MessageSquare, exact: false },
+      { label: 'Customers', to: '/admin/customers', icon: Users, exact: true, roles: ['ADMIN'] },
+      { label: 'User roles', to: '/admin/user-roles', icon: Users, exact: false, roles: ['ADMIN'] },
+      { label: 'Feedback', to: '/admin/feedback', icon: MessageSquare, exact: false, roles: ['ADMIN'] },
     ],
   },
 ]
-
-const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items)
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -137,6 +139,18 @@ export function AdminLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
+  const userRole = user?.role as Role | undefined
+
+  /** Filter navigation groups and items based on user role. */
+  const visibleGroups = NAV_GROUPS.map((group) => {
+    const visibleItems = group.items.filter((item) =>
+      userRole ? item.roles.includes(userRole) : false,
+    )
+    return visibleItems.length > 0 ? { ...group, items: visibleItems } : null
+  }).filter((group): group is NonNullable<typeof group> => group !== null)
+
+  const allVisibleItems = visibleGroups.flatMap((group) => group.items)
+
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
 
@@ -163,12 +177,12 @@ export function AdminLayout() {
   }, [mobileOpen])
 
   const activeItem =
-    ALL_NAV_ITEMS.find((item) => item.to === pathname) ??
-    ALL_NAV_ITEMS.find((item) => pathname.startsWith(`${item.to}/`) && item.to !== '/admin')
+    allVisibleItems.find((item) => item.to === pathname) ??
+    allVisibleItems.find((item) => pathname.startsWith(`${item.to}/`) && item.to !== '/admin')
 
-  const activeGroup = NAV_GROUPS.find((group) =>
+  const activeGroup = visibleGroups.find((group) =>
     group.items.some((item) => item.to === activeItem?.to),
-  )
+  ) ?? null
 
   const handleLogout = () => {
     logout()
@@ -177,7 +191,7 @@ export function AdminLayout() {
 
   const renderNavList = (onNavigate?: () => void) => (
     <div className="space-y-4 pr-1">
-      {NAV_GROUPS.map((group) => (
+      {visibleGroups.map((group) => (
         <div key={group.title}>
           <p className="px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-graphite/70">
             {group.title}

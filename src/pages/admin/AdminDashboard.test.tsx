@@ -203,7 +203,7 @@ const recentOrdersResponse: AdminOrderListResponse = {
 }
 
 const stockAlerts: StockAlertsResponse = {
-  summary: { inStock: 12, lowStock: 3, outOfStock: 2, total: 17 },
+  summary: { inStock: 12, lowStock: 3, outOfStock: 2, total: 17, totalOnHand: 0, totalReserved: 0, totalAvailable: 0 },
   items: [
     {
       variantId: 'variant-1',

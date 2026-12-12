@@ -8,15 +8,6 @@ import { useAdminProducts } from '@/features/adminProducts/useAdminProducts'
 import { toUserMessage } from '@/lib/api/errors'
 import type { Product } from '@/types/api'
 
-/**
- * A searchable product picker used by the standalone catalogue pages.
- *
- * It owns its own search term: typing only updates a draft, and the server is
- * asked for matches when the administrator applies the search. Every mutation
- * the pages then run is scoped to the product the administrator picks here, so
- * no image or variant write ever leaves this component without a valid product.
- */
-
 type ProductSelectorProps = {
   onSelect: (product: Product) => void
   placeholder?: string

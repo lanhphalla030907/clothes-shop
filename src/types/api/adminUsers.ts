@@ -13,7 +13,7 @@ export interface AdminUserRecord {
   email: string
   phone: string | null
   status: string
-  role: 'CUSTOMER' | 'ADMIN' | 'DELIVERY_MANAGER' | 'DELIVERY_STAFF'
+  role: 'CUSTOMER' | 'ADMIN' | 'CASHIER' | 'DELIVERY_MANAGER' | 'DELIVERY_STAFF'
   emailVerifiedAt: ISODateTime | null
   lastLoginAt: ISODateTime | null
   createdAt: ISODateTime
@@ -23,7 +23,7 @@ export interface AdminUserRecord {
 /** Roles an administrator may assign. `CUSTOMER` is labelled USER in the UI. */
 export type AssignableUserRole = Extract<
   AdminUserRecord['role'],
-  'CUSTOMER' | 'ADMIN' | 'DELIVERY_STAFF'
+  'CUSTOMER' | 'ADMIN' | 'CASHIER' | 'DELIVERY_STAFF'
 >
 
 export type ManageableUserStatus = 'ACTIVE' | 'INACTIVE'

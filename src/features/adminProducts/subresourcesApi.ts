@@ -34,14 +34,6 @@ import type {
   VariantOptionRecord,
 } from "@/types/api";
 
-/**
- * The nested admin routes below one product.
- *
- * These are the only catalogue-management routes that need a `productId` (and,
- * for options and stock, a `variantId`) in the path. Keeping the path composition
- * here means no component invents an endpoint or forgets an ownership segment.
- * Authentication and 401 handling stay in `lib/api/client`.
- */
 
 const productPath = (productId: UUID): string =>
   `${API.adminProducts}/${productId}`;

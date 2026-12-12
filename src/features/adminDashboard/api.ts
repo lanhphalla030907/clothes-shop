@@ -4,6 +4,7 @@ import { fetchAdminOrders } from '@/features/adminOrders/api'
 import { ORDER_STATUS_OPTIONS } from '@/features/adminOrders/rules'
 import type {
   AdminOrderListResponse,
+  InventoryAnalyticsResponse,
   OrderStatus,
   StockAlertsQuery,
   StockAlertsResponse,
@@ -74,3 +75,13 @@ export const fetchStockAlerts = (
       search: query.search,
     },
   })
+
+export const fetchInventoryAnalytics = (
+  days: 7 | 30 | 90,
+  signal?: AbortSignal,
+): Promise<InventoryAnalyticsResponse> =>
+  apiGetOne<InventoryAnalyticsResponse>(API.adminInventoryAnalytics, {
+    signal,
+    query: { days },
+  })
+

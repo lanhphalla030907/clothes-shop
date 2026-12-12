@@ -46,6 +46,9 @@ const makeList = (
     lowStock: items.filter((i) => i.status === 'LOW_STOCK').length,
     outOfStock: items.filter((i) => i.status === 'OUT_OF_STOCK').length,
     total,
+    totalOnHand: 0,
+    totalReserved: 0,
+    totalAvailable: 0,
   },
   items,
   pagination: {

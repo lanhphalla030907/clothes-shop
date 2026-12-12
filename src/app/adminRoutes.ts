@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router-dom'
 import { RequireAdminRoute } from '@/app/adminGuard'
+import { RequirePosAccess } from '@/app/posGuard'
 import { AdminLayout } from '@/layouts/admin/AdminLayout'
 import { lazy } from 'react'
 
@@ -30,8 +31,17 @@ const DeliveryStaffIndex = lazy(() => import('@/pages/admin/delivery-staff/Deliv
 const UserRolesIndex = lazy(() => import('@/pages/admin/user-roles/UserRolesIndex'))
 const FeedbackIndex = lazy(() => import('@/pages/admin/feedback/FeedbackIndex'))
 const AdminSettings = lazy(() => import('@/pages/admin/settings/AdminSettings'))
+const POSPage = lazy(() => import('@/features/pos/POSPage'))
 
 export const adminRoutes: RouteObject[] = [
+  // POS is a focused workstation rather than an AdminLayout page. Keeping it
+  // outside the admin-only route also lets CASHIER accounts reach the one
+  // screen they are permitted to use.
+  {
+    path: '/admin/pos',
+    Component: RequirePosAccess,
+    children: [{ index: true, Component: POSPage }],
+  },
   {
     path: '/admin',
     Component: RequireAdminRoute,

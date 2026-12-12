@@ -10,7 +10,7 @@
  * make.
  */
 
-export type Role = 'CUSTOMER' | 'ADMIN' | 'DELIVERY_STAFF'
+export type Role = 'CUSTOMER' | 'ADMIN' | 'DELIVERY_STAFF' | 'CASHIER'
 
 /** `UserResponseDto`. Carries no password hash by construction. */
 export interface AuthUser {

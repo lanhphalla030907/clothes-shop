@@ -36,6 +36,12 @@ export interface StockAlertSummary {
   outOfStock: number
   /** Variants that have a stock row. Variants without one are not counted. */
   total: number
+  /** Total physical stock units across variants with a stock row. */
+  totalOnHand: number
+  /** Total reserved units across variants with a stock row. */
+  totalReserved: number
+  /** Total available units (on hand - reserved) across variants with a stock row. */
+  totalAvailable: number
 }
 
 /** Pagination metadata for the stock alerts table. */
@@ -129,3 +135,26 @@ export interface InventoryMovementResult {
   movement: InventoryMovement
   inventory: import('./catalogue').Inventory
 }
+
+export interface InventoryMovementTrendPoint {
+  date: string
+  inQuantity: number
+  outQuantity: number
+}
+
+export interface InventoryTopMovementVariant {
+  variantId: string | null
+  productId: string | null
+  productName: string
+  sku: string
+  inQuantity: number
+  outQuantity: number
+  totalQuantity: number
+}
+
+export interface InventoryAnalyticsResponse {
+  rangeDays: number
+  trend: InventoryMovementTrendPoint[]
+  topVariants: InventoryTopMovementVariant[]
+}
+
