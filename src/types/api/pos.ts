@@ -81,8 +81,18 @@ export interface PosVariantsResponse {
   pagination: PosVariantsPagination
 }
 
-/** Payment methods supported by POS. */
-export type PosPaymentMethod = 'CASH' | 'CARD_TERMINAL'
+/**
+ * Payment methods supported by POS.
+ *
+ * `CARD_TERMINAL` is the existing persisted card method and stays the stored
+ * value. `QR_CODE` is a manual ABA Merchant QR payment: LOMOR shows
+ * instructions and records the cashier's verification, but neither generates
+ * the QR nor calls an ABA API.
+ */
+export type PosPaymentMethod = 'CASH' | 'CARD_TERMINAL' | 'QR_CODE'
+
+/** Provider for a manual ABA Merchant QR payment. */
+export type PosPaymentProvider = 'ABA'
 
 /** Request body for creating a POS sale. */
 export interface CreatePosSaleRequest {
@@ -91,6 +101,16 @@ export interface CreatePosSaleRequest {
     quantity: number
   }>
   paymentMethod: PosPaymentMethod
+  /** Required for QR_CODE and must be `ABA`; omitted for cash/card. */
+  paymentProvider?: PosPaymentProvider
+  /** The cashier's explicit ABA Merchant verification, required for QR_CODE. */
+  paymentConfirmed?: boolean
+  /** The ABA Merchant transaction reference, if one is visible. */
+  paymentReference?: string
+  /** The exact amount the cashier verified; validated server-side. */
+  confirmedAmount?: string
+  /** The currency the cashier verified; validated server-side. */
+  confirmedCurrency?: string
   idempotencyKey: string
   note?: string
 }
@@ -132,6 +152,8 @@ export interface PosSaleReceipt {
     amount: MoneyString
     currency: string
     transactionId: string
+    /** The ABA Merchant reference the cashier entered, when supplied. */
+    providerReference: string | null
     paidAt: ISODateTime | null
   }
 }

@@ -312,6 +312,49 @@ describe('route guards', () => {
     await waitFor(() => expect(screen.getByText('admin-home')).toBeTruthy())
   })
 
+  it('blocks CASHIER from the dedicated collected-revenue page', async () => {
+    seedSession('stored-token')
+    installFetch({ meRole: 'CASHIER' })
+
+    renderWithRouter(
+      <Routes>
+        <Route path="/admin" element={<RequireAdminRoute />}>
+          <Route
+            path="collected-revenue"
+            element={<div>collected-revenue-page</div>}
+          />
+        </Route>
+      </Routes>,
+      ['/admin/collected-revenue'],
+    )
+
+    await waitFor(() =>
+      expect(screen.getByText('This area is for administrators')).toBeTruthy(),
+    )
+    expect(screen.queryByText('collected-revenue-page')).toBeNull()
+  })
+
+  it('allows an ADMIN to reach the dedicated collected-revenue page', async () => {
+    seedSession('stored-token')
+    installFetch({ meRole: 'ADMIN' })
+
+    renderWithRouter(
+      <Routes>
+        <Route path="/admin" element={<RequireAdminRoute />}>
+          <Route
+            path="collected-revenue"
+            element={<div>collected-revenue-page</div>}
+          />
+        </Route>
+      </Routes>,
+      ['/admin/collected-revenue'],
+    )
+
+    await waitFor(() =>
+      expect(screen.getByText('collected-revenue-page')).toBeTruthy(),
+    )
+  })
+
   it('blocks DELIVERY_STAFF from the admin route', async () => {
     seedSession('stored-token')
     installFetch({ meRole: 'DELIVERY_STAFF' })

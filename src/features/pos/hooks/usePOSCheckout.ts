@@ -1,7 +1,12 @@
 import { useState, useCallback } from 'react'
 import { createPosSale } from '../api'
 import { useFeedback } from '@/context/feedbackContext'
-import type { CartItem, PosPaymentMethod, PosSaleReceipt } from '../types'
+import type {
+  CartItem,
+  PosPaymentConfirmation,
+  PosPaymentMethod,
+  PosSaleReceipt,
+} from '../types'
 import { formatMoney } from '@/lib/format'
 
 export interface UsePOSCheckoutReturn {
@@ -14,7 +19,10 @@ export interface UsePOSCheckoutReturn {
   setPaymentOpen: (open: boolean) => void
   setSuccessOpen: (open: boolean) => void
   setClearOpen: (open: boolean) => void
-  handlePayment: (method: PosPaymentMethod, cashReceived?: number) => Promise<void>
+  handlePayment: (
+    method: PosPaymentMethod,
+    confirmation?: PosPaymentConfirmation,
+  ) => Promise<void>
   handleNewSale: () => void
   confirmClearCart: () => void
 }
@@ -33,7 +41,7 @@ export function usePOSCheckout(
   const [clearOpen, setClearOpen] = useState(false)
 
   const handlePayment = useCallback(
-    async (method: PosPaymentMethod, cashReceived?: number) => {
+    async (method: PosPaymentMethod, confirmation?: PosPaymentConfirmation) => {
       if (cart.length === 0) return
 
       setIsSubmitting(true)
@@ -46,9 +54,27 @@ export function usePOSCheckout(
           })),
           paymentMethod: method,
           idempotencyKey,
+          ...(confirmation?.paymentProvider === undefined
+            ? {}
+            : { paymentProvider: confirmation.paymentProvider }),
+          ...(confirmation?.paymentConfirmed === undefined
+            ? {}
+            : { paymentConfirmed: confirmation.paymentConfirmed }),
+          ...(confirmation?.paymentReference === undefined
+            ? {}
+            : { paymentReference: confirmation.paymentReference }),
+          ...(confirmation?.confirmedAmount === undefined
+            ? {}
+            : { confirmedAmount: confirmation.confirmedAmount }),
+          ...(confirmation?.confirmedCurrency === undefined
+            ? {}
+            : { confirmedCurrency: confirmation.confirmedCurrency }),
           note:
-            cashReceived !== undefined
-              ? `Cash received: ${formatMoney(cashReceived.toFixed(2), 'USD')}`
+            confirmation?.cashReceived !== undefined
+              ? `Cash received: ${formatMoney(
+                  confirmation.cashReceived.toFixed(2),
+                  'USD',
+                )}`
               : undefined,
         })
         setLastReceipt(receipt)
@@ -79,6 +105,7 @@ export function usePOSCheckout(
 
   const confirmClearCart = useCallback(() => {
     clearCart()
+    setIdempotencyKey(crypto.randomUUID())
   }, [clearCart])
 
   return {

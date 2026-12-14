@@ -1,4 +1,6 @@
 import type {
+  CollectedRevenueChannel,
+  CollectedRevenueMethod,
   FinanceBasis,
   FinanceProductSortBy,
   FinanceRangeResponse,
@@ -14,7 +16,12 @@ export type FinanceRankingView =
   | 'lowest-profit'
 
 /** A panel on the finance page. */
-export type FinanceSection = 'overview' | 'trend' | 'products' | 'rankings' | 'cash'
+export type FinanceSection =
+  | 'overview'
+  | 'trend'
+  | 'products'
+  | 'rankings'
+  | 'cash'
 
 export const FINANCE_SECTIONS: ReadonlyArray<{
   value: FinanceSection
@@ -52,6 +59,73 @@ export const FINANCE_GRANULARITY_OPTIONS: ReadonlyArray<{
   { value: 'week', label: 'Weekly' },
   { value: 'month', label: 'Monthly' },
 ]
+
+/**
+ * The reporting timezone is fixed for every finance report. Calendar labels are
+ * resolved here rather than from the browser's local timezone, so a preset like
+ * "Today" means today in Phnom Penh even for an administrator abroad.
+ */
+export const PHNOM_PENH_TIME_ZONE = 'Asia/Phnom_Penh'
+
+const phnomPenhDateFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: PHNOM_PENH_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** The calendar date in `Asia/Phnom_Penh` as `YYYY-MM-DD`. */
+export const calendarDateInPhnomPenh = (date = new Date()): string => {
+  const parts = phnomPenhDateFormatter.formatToParts(date)
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((item) => item.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+/**
+ * Shift a `YYYY-MM-DD` calendar label by whole days without timezone drift.
+ * The label is treated as UTC midnight purely for arithmetic; it is never sent
+ * as an instant.
+ */
+export const shiftCalendarDate = (date: string, days: number): string => {
+  const shifted = new Date(`${date}T00:00:00.000Z`)
+  shifted.setUTCDate(shifted.getUTCDate() + days)
+  return shifted.toISOString().slice(0, 10)
+}
+
+/** A preset reporting window for the collected-revenue workspace. */
+export interface CollectedRangePreset {
+  value: 'today' | 'last-7' | 'last-30'
+  label: string
+  from: string
+  to: string
+}
+
+/**
+ * Today, last 7 days and last 30 days as inclusive calendar labels in
+ * `Asia/Phnom_Penh`. The backend still owns the final boundary; these presets
+ * only choose the labels.
+ */
+export const collectedRangePresets = (
+  now = new Date(),
+): ReadonlyArray<CollectedRangePreset> => {
+  const today = calendarDateInPhnomPenh(now)
+  return [
+    { value: 'today', label: 'Today', from: today, to: today },
+    {
+      value: 'last-7',
+      label: 'Last 7 days',
+      from: shiftCalendarDate(today, -6),
+      to: today,
+    },
+    {
+      value: 'last-30',
+      label: 'Last 30 days',
+      from: shiftCalendarDate(today, -29),
+      to: today,
+    },
+  ]
+}
 
 export const FINANCE_RANKING_VIEWS: ReadonlyArray<{
   value: FinanceRankingView
@@ -194,8 +268,9 @@ export const formatCalendarLabel = (value: string): string => {
 }
 
 /** The full reporting window, e.g. `01 Oct 2026 – 30 Oct 2026`. */
-export const formatFinanceRange = (range: FinanceRangeResponse): string =>
-  `${formatCalendarLabel(range.from)} – ${formatCalendarLabel(range.to)}`
+export const formatFinanceRange = (
+  range: Pick<FinanceRangeResponse, 'from' | 'to'>,
+): string => `${formatCalendarLabel(range.from)} – ${formatCalendarLabel(range.to)}`
 
 /** A short axis label for a trend bucket's `YYYY-MM-DD` period label. */
 export const formatPeriodLabel = (
@@ -297,6 +372,29 @@ export const granularityLabel = (granularity: FinanceTrendGranularity): string =
     : granularity === 'month'
       ? 'Monthly'
       : 'Daily'
+
+/** A sales channel as it should read in the collected-revenue table. */
+export const collectedChannelLabel = (
+  channel: CollectedRevenueChannel,
+): string => (channel === 'POS' ? 'Physical store POS' : 'Online shop')
+
+/** A persisted payment method as it should read to an administrator. */
+export const collectedMethodLabel = (
+  method: CollectedRevenueMethod,
+): string => {
+  switch (method) {
+    case 'ABA_PAYWAY':
+      return 'ABA PayWay'
+    case 'COD':
+      return 'Cash on delivery'
+    case 'CASH':
+      return 'Cash'
+    case 'CARD_TERMINAL':
+      return 'Card terminal'
+    case 'QR_CODE':
+      return 'QR Code - ABA'
+  }
+}
 
 export const productSortLabel = (sortBy: FinanceProductSortBy): string => {
   switch (sortBy) {

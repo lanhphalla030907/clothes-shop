@@ -1,5 +1,6 @@
 import { formatMoney } from '@/lib/format'
 import type { PosSaleReceipt } from '@/features/pos/types'
+import { posPaymentMethodLabel } from '@/features/pos/utils'
 
 interface POSReceiptProps {
   receipt: PosSaleReceipt | null
@@ -45,8 +46,18 @@ export function POSReceipt({ receipt }: POSReceiptProps) {
           </div>
           <div className="flex justify-between">
             <span className="text-gray-600">Payment</span>
-            <span className="uppercase">{receipt.paymentMethod.replace('_', ' ')}</span>
+            <span className="uppercase">{posPaymentMethodLabel(receipt.paymentMethod)}</span>
           </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Provider</span>
+            <span className="uppercase">{receipt.payment.provider}</span>
+          </div>
+          {receipt.payment.providerReference && (
+            <div className="flex justify-between">
+              <span className="text-gray-600">Reference</span>
+              <span>{receipt.payment.providerReference}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-gray-600">Status</span>
             <span className="uppercase font-bold">{receipt.paymentStatus}</span>

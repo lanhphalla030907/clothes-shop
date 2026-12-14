@@ -475,4 +475,5 @@ describe('FinanceDashboard', () => {
     expect(cash.getAllByText(/120\.00/).length).toBeGreaterThan(0)
     expect(cash.getAllByText('Variance detected').length).toBeGreaterThan(0)
   })
+
 })

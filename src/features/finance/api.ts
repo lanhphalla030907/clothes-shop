@@ -3,6 +3,10 @@ import { API } from '@/lib/api/config'
 import type {
   CashReconciliationQuery,
   CashReconciliationResponse,
+  CollectedRevenueQuery,
+  CollectedRevenueResponse,
+  CollectedRevenueTrendQuery,
+  CollectedRevenueTrendResponse,
   FinanceDateRangeQuery,
   FinanceOverviewResponse,
   FinanceQuery,
@@ -91,5 +95,33 @@ export const fetchFinanceCashReconciliation = (
       signal,
       // No `basis`: the endpoint does not accept it.
       query: rangeQuery(query),
+    },
+  )
+
+export const fetchFinanceCollectedRevenue = (
+  query: CollectedRevenueQuery,
+  signal?: AbortSignal,
+): Promise<CollectedRevenueResponse> =>
+  apiGetOne<CollectedRevenueResponse>(
+    `${API.adminFinance}/collected-revenue`,
+    {
+      signal,
+      // No `basis`: collected revenue is dated by when the money moved.
+      query: rangeQuery(query),
+    },
+  )
+
+export const fetchFinanceCollectedRevenueTrend = (
+  query: CollectedRevenueTrendQuery,
+  signal?: AbortSignal,
+): Promise<CollectedRevenueTrendResponse> =>
+  apiGetOne<CollectedRevenueTrendResponse>(
+    `${API.adminFinance}/collected-revenue-trend`,
+    {
+      signal,
+      query: {
+        ...rangeQuery(query),
+        granularity: query.granularity,
+      },
     },
   )

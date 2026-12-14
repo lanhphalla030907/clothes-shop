@@ -1,5 +1,6 @@
 import { formatMoney } from '@/lib/format'
 import type { PosSaleReceipt } from '@/features/pos/types'
+import { posPaymentMethodLabel } from '@/features/pos/utils'
 
 interface SaleSuccessDialogProps {
   isOpen: boolean
@@ -52,8 +53,26 @@ export function SaleSuccessDialog({
             </div>
             <div>
               <dt className="text-gray-500">Method</dt>
-              <dd className="font-medium text-gray-900">{receipt.paymentMethod}</dd>
+              <dd className="font-medium text-gray-900">
+                {posPaymentMethodLabel(receipt.paymentMethod)}
+              </dd>
             </div>
+            <div>
+              <dt className="text-gray-500">Provider</dt>
+              <dd className="font-medium text-gray-900">{receipt.payment.provider}</dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Status</dt>
+              <dd className="font-medium text-gray-900">{receipt.paymentStatus}</dd>
+            </div>
+            {receipt.payment.providerReference && (
+              <div className="col-span-2">
+                <dt className="text-gray-500">Payment Reference</dt>
+                <dd className="font-mono font-medium text-gray-900">
+                  {receipt.payment.providerReference}
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-gray-500">Cashier</dt>
               <dd className="font-medium text-gray-900">{receipt.cashier.name}</dd>

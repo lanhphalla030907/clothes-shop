@@ -8,6 +8,7 @@ import { EmptyState, ErrorState } from '@/components/account/States'
 import { Skeleton } from '@/components/account/Skeleton'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import {
+  fetchFinanceCollectedRevenue,
   fetchFinanceOverview,
   fetchFinanceRevenueTrend,
 } from '@/features/finance/api'
@@ -55,6 +56,21 @@ export default function AdminDashboard() {
     [filters.range.from, filters.range.to],
   )
 
+  // The payment breakdown is collected revenue, not the accrual overview: it is
+  // dated by the cash event and classifies POS money separately from online
+  // ABA PayWay. The overview keeps its existing accrual calculations.
+  const collected = useAsyncResource(
+    (signal) =>
+      fetchFinanceCollectedRevenue(
+        {
+          from: filters.range.from,
+          to: filters.range.to,
+        },
+        signal,
+      ),
+    [filters.range.from, filters.range.to],
+  )
+
   const trend = useAsyncResource(
     (signal) =>
       fetchFinanceRevenueTrend(
@@ -95,9 +111,11 @@ export default function AdminDashboard() {
   )
 
   const cashRows = finance.data?.cashByCurrency ?? []
+  const collectedRows = collected.data?.byCurrency ?? []
   const trendSeries = trend.data?.series ?? []
   const availableCurrencies = Array.from(
     new Set([
+      ...collectedRows.map((row) => row.currency),
       ...cashRows.map((row) => row.currency),
       ...trendSeries.map((series) => series.currency),
     ]),
@@ -147,6 +165,7 @@ export default function AdminDashboard() {
         range={filters.range}
         isRefreshing={
           finance.isRefreshing ||
+          collected.isRefreshing ||
           trend.isRefreshing ||
           orderCounts.isRefreshing
         }
@@ -236,23 +255,23 @@ export default function AdminDashboard() {
         <AdminCard>
           <AdminCardHeader
             title="Payment collection breakdown"
-            description="Collected cash by payment method."
+            description="Money collected by the online shop and the physical store POS."
           />
           <div className="p-5 sm:p-6">
-            {finance.isLoading ? (
+            {collected.isLoading ? (
               <div className="space-y-3" role="status" aria-busy="true">
                 <span className="sr-only">Loading payment collection</span>
                 <Skeleton className="h-36 w-36 self-center rounded-full" />
                 <Skeleton className="h-12 w-full rounded-md" />
               </div>
-            ) : finance.error !== undefined ? (
+            ) : collected.error !== undefined ? (
               <ErrorState
-                message={toUserMessage(finance.error)}
-                onRetry={finance.refetch}
+                message={toUserMessage(collected.error)}
+                onRetry={collected.refetch}
               />
             ) : (
               <PaymentBreakdownDonut
-                rows={cashRows}
+                rows={collectedRows}
                 currency={activeCurrency}
                 onCurrencyChange={filters.setCurrency}
               />

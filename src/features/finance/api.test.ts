@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiGetOne } from '@/lib/api/client'
 import {
   fetchFinanceCashReconciliation,
+  fetchFinanceCollectedRevenue,
+  fetchFinanceCollectedRevenueTrend,
   fetchFinanceOverview,
   fetchFinanceProducts,
   fetchFinanceRankings,
@@ -127,5 +129,45 @@ describe('finance api', () => {
       }),
     )
     expect(call[1]).not.toHaveProperty('query.basis')
+  })
+
+  it('never sends basis to collected revenue or its trend', async () => {
+    await fetchFinanceCollectedRevenue({
+      from: '2026-10-01',
+      to: '2026-10-31',
+      currency: 'USD',
+    })
+    await fetchFinanceCollectedRevenueTrend({
+      from: '2026-10-01',
+      to: '2026-10-31',
+      currency: 'USD',
+      granularity: 'week',
+    })
+
+    const [summaryCall, trendCall] = getMock.mock.calls
+    expect(summaryCall[0]).toBe('/admin/finance/collected-revenue')
+    expect(summaryCall[1]).toEqual(
+      expect.objectContaining({
+        query: {
+          from: '2026-10-01',
+          to: '2026-10-31',
+          currency: 'USD',
+        },
+      }),
+    )
+    expect(summaryCall[1]).not.toHaveProperty('query.basis')
+
+    expect(trendCall[0]).toBe('/admin/finance/collected-revenue-trend')
+    expect(trendCall[1]).toEqual(
+      expect.objectContaining({
+        query: {
+          from: '2026-10-01',
+          to: '2026-10-31',
+          currency: 'USD',
+          granularity: 'week',
+        },
+      }),
+    )
+    expect(trendCall[1]).not.toHaveProperty('query.basis')
   })
 })

@@ -70,7 +70,15 @@ const receipt = {
   cashier: { id: 'cashier-1', name: 'Cash Ier', email: 'cashier@example.com' },
   items: [],
   payment: {
-    id: 'payment-1', provider: 'POS', method: 'CASH', status: 'PAID', amount: '10.00', currency: 'USD', transactionId: 'txn-1', paidAt: null,
+    id: 'payment-1',
+    provider: 'POS',
+    method: 'CASH',
+    status: 'PAID',
+    amount: '10.00',
+    currency: 'USD',
+    transactionId: 'txn-1',
+    providerReference: null,
+    paidAt: null,
   },
 } satisfies PosSaleReceipt
 
@@ -200,5 +208,162 @@ describe('POSPage variant selection', () => {
     expect(screen.getByRole('heading', { name: 'Select Jacket' })).toBeTruthy()
     expect((screen.getByRole('button', { name: /select all options to add/i }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: 'Red' })).toBeNull()
+  })
+})
+
+describe('POSPage payment workflows', () => {
+  const addSingleShirtToCart = async () => {
+    const shirt = makeVariant('shirt', 'shirt-black-m', 'SHIRT-BLK-M', [
+      { optionName: 'Color', optionValue: 'Black' },
+    ])
+    fetchPosVariantsMock.mockResolvedValue(response([shirt]))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: /shirt/i }))
+    fireEvent.click(screen.getByRole('button', { name: /add to sale/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /checkout/i }))
+  }
+
+  it('displays all three payment methods and requires valid cash or card workflow', async () => {
+    await addSingleShirtToCart()
+
+    expect(screen.getByRole('button', { name: 'Cash' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Card' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'QR Code' })).toBeTruthy()
+
+    const confirmButton = screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement
+    expect(confirmButton.disabled).toBe(false)
+
+    // Cash less than total cannot submit
+    const cashInput = screen.getByPlaceholderText('10.00')
+    fireEvent.change(cashInput, { target: { value: '5.00' } })
+    expect(confirmButton.disabled).toBe(true)
+
+    // Switching to Card shows external terminal guidance (no automatic verification claim)
+    fireEvent.click(screen.getByRole('button', { name: 'Card' }))
+    expect(screen.getByText(/No physical terminal is connected to LOMOR/i)).toBeTruthy()
+    expect(confirmButton.disabled).toBe(false)
+  })
+
+  it('requires ABA provider selection and manual verification for QR Code, supports optional reference, and shows receipt details', async () => {
+    createPosSaleMock.mockResolvedValue({
+      ...receipt,
+      paymentMethod: 'QR_CODE',
+      payment: {
+        ...receipt.payment,
+        provider: 'ABA',
+        method: 'QR_CODE',
+        providerReference: 'ABA-TX-7788',
+      },
+    })
+
+    await addSingleShirtToCart()
+    fireEvent.click(screen.getByRole('button', { name: 'QR Code' }))
+
+    // Exact amount and currency are clearly visible; manual verification warning is shown
+    expect(screen.getAllByText(/\$10\.00/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/USD/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Verification is manual, not an ABA API check/i)).toBeTruthy()
+    expect(screen.getByText(/LOMOR does not generate this QR/i)).toBeTruthy()
+
+    const confirmButton = screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement
+    // Cannot submit before manual verification confirmation
+    expect(confirmButton.disabled).toBe(true)
+
+    // Provider selector works: clearing provider prevents submission
+    const providerSelect = screen.getByLabelText('QR Provider') as HTMLSelectElement
+    expect(providerSelect.value).toBe('ABA')
+    fireEvent.change(providerSelect, { target: { value: '' } })
+    expect(screen.getByText(/Select a QR provider above/i)).toBeTruthy()
+    expect(confirmButton.disabled).toBe(true)
+
+    // Re-select ABA Merchant
+    fireEvent.change(providerSelect, { target: { value: 'ABA' } })
+
+    // Enter optional reference and confirm manual check
+    fireEvent.change(screen.getByLabelText(/ABA transaction reference/i), {
+      target: { value: '  ABA-TX-7788  ' },
+    })
+    fireEvent.click(screen.getByLabelText(/I checked the ABA Merchant transaction history/i))
+    expect(confirmButton.disabled).toBe(false)
+
+    fireEvent.click(confirmButton)
+
+    await waitFor(() =>
+      expect(createPosSaleMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          paymentMethod: 'QR_CODE',
+          paymentProvider: 'ABA',
+          paymentConfirmed: true,
+          paymentReference: 'ABA-TX-7788',
+          confirmedAmount: '10.00',
+          confirmedCurrency: 'USD',
+          idempotencyKey: expect.any(String),
+        }),
+      ),
+    )
+
+    // Success dialog shows QR Code - ABA, provider ABA, PAID, and reference
+    expect(await screen.findByRole('heading', { name: 'Sale Complete' })).toBeTruthy()
+    expect(screen.getAllByText('QR Code - ABA').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('ABA').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('ABA-TX-7788').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('PAID').length).toBeGreaterThan(0)
+  })
+
+  it('omits paymentReference when left blank for QR Code checkout', async () => {
+    createPosSaleMock.mockResolvedValue({
+      ...receipt,
+      paymentMethod: 'QR_CODE',
+      payment: {
+        ...receipt.payment,
+        provider: 'ABA',
+        method: 'QR_CODE',
+        providerReference: null,
+      },
+    })
+
+    await addSingleShirtToCart()
+    fireEvent.click(screen.getByRole('button', { name: 'QR Code' }))
+    fireEvent.click(screen.getByLabelText(/I checked the ABA Merchant transaction history/i))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(createPosSaleMock).toHaveBeenCalledTimes(1))
+    const payload = createPosSaleMock.mock.calls[0][0]
+    expect(payload.paymentProvider).toBe('ABA')
+    expect(payload.paymentConfirmed).toBe(true)
+    expect('paymentReference' in payload).toBe(false)
+  })
+
+  it('reuses the same idempotencyKey on failed retry and rotates it after a completed sale', async () => {
+    createPosSaleMock
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(receipt)
+      .mockResolvedValueOnce(receipt)
+
+    await addSingleShirtToCart()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(createPosSaleMock).toHaveBeenCalledTimes(1))
+    const firstKey = createPosSaleMock.mock.calls[0][0].idempotencyKey
+
+    // Retry same sale after failure -> reuses exact same idempotencyKey
+    fireEvent.click(screen.getByRole('button', { name: /checkout/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(createPosSaleMock).toHaveBeenCalledTimes(2))
+    const retryKey = createPosSaleMock.mock.calls[1][0].idempotencyKey
+    expect(retryKey).toBe(firstKey)
+
+    // Start a genuinely new sale -> gets a new idempotencyKey
+    fireEvent.click(await screen.findByRole('button', { name: /New Sale/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /shirt/i }))
+    fireEvent.click(screen.getByRole('button', { name: /add to sale/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /checkout/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(createPosSaleMock).toHaveBeenCalledTimes(3))
+    const nextSaleKey = createPosSaleMock.mock.calls[2][0].idempotencyKey
+    expect(nextSaleKey).not.toBe(firstKey)
   })
 })

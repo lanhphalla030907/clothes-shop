@@ -1,4 +1,16 @@
-import type { PosVariantItem, PosProduct } from '../types'
+import type { PosPaymentMethod, PosVariantItem, PosProduct } from '../types'
+
+/** Human-readable label for a stored POS payment method. */
+export function posPaymentMethodLabel(method: PosPaymentMethod): string {
+  switch (method) {
+    case 'CASH':
+      return 'Cash'
+    case 'CARD_TERMINAL':
+      return 'Card terminal'
+    case 'QR_CODE':
+      return 'QR Code - ABA'
+  }
+}
 
 /** Internal representation during grouping (uses Sets for deduplication). */
 interface InternalPosProduct {

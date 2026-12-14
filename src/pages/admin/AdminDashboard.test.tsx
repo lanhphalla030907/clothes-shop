@@ -13,6 +13,8 @@ import type {
   AdminOrderListResponse,
   AdminOrderSummary,
   CashReconciliationCurrency,
+  CollectedRevenueCurrency,
+  CollectedRevenueResponse,
   FinanceOverviewCurrency,
   FinanceOverviewResponse,
   Product,
@@ -21,6 +23,7 @@ import type {
 } from '@/types/api'
 import type { AdminBestSeller } from '@/features/adminProducts/api'
 import {
+  fetchFinanceCollectedRevenue,
   fetchFinanceOverview,
   fetchFinanceRevenueTrend,
 } from '@/features/finance/api'
@@ -38,6 +41,7 @@ import {
 import AdminDashboard from './AdminDashboard'
 
 vi.mock('@/features/finance/api', () => ({
+  fetchFinanceCollectedRevenue: vi.fn(),
   fetchFinanceOverview: vi.fn(),
   fetchFinanceRevenueTrend: vi.fn(),
 }))
@@ -58,6 +62,7 @@ vi.mock('@/features/adminProducts/useAdminProducts', () => ({
 }))
 
 const overviewMock = vi.mocked(fetchFinanceOverview)
+const collectedMock = vi.mocked(fetchFinanceCollectedRevenue)
 const trendMock = vi.mocked(fetchFinanceRevenueTrend)
 const orderCountsMock = vi.mocked(fetchOrderStatusCounts)
 const recentOrdersMock = vi.mocked(fetchRecentOrders)
@@ -121,6 +126,55 @@ const overviewResponse: FinanceOverviewResponse = {
   range,
   byCurrency: [usdOverview],
   cashByCurrency: [usdCash],
+}
+
+const usdCollected: CollectedRevenueCurrency = {
+  currency: 'USD',
+  totalCollected: '558.00',
+  orderCount: 13,
+  online: { collected: '483.00', orderCount: 9 },
+  pos: { collected: '75.00', orderCount: 4 },
+  paymentMethods: [
+    {
+      channel: 'ONLINE',
+      method: 'ABA_PAYWAY',
+      collected: '346.00',
+      orderCount: 6,
+    },
+    {
+      channel: 'ONLINE',
+      method: 'COD',
+      collected: '137.00',
+      orderCount: 3,
+    },
+    {
+      channel: 'POS',
+      method: 'CASH',
+      collected: '20.00',
+      orderCount: 2,
+    },
+    {
+      channel: 'POS',
+      method: 'CARD_TERMINAL',
+      collected: '40.00',
+      orderCount: 1,
+    },
+    {
+      channel: 'POS',
+      method: 'QR_CODE',
+      collected: '15.00',
+      orderCount: 1,
+    },
+  ],
+}
+
+const collectedResponse: CollectedRevenueResponse = {
+  range: {
+    from: range.from,
+    to: range.to,
+    timezone: range.timezone,
+  },
+  byCurrency: [usdCollected],
 }
 
 const bucket = (
@@ -280,6 +334,7 @@ const renderPage = () =>
 
 beforeEach(() => {
   overviewMock.mockResolvedValue(overviewResponse)
+  collectedMock.mockResolvedValue(collectedResponse)
   trendMock.mockResolvedValue(trendResponse)
   orderCountsMock.mockResolvedValue(orderCounts)
   recentOrdersMock.mockResolvedValue(recentOrdersResponse)
@@ -320,11 +375,58 @@ describe('AdminDashboard (store overview)', () => {
     expect(kpi.getByText('27')).toBeTruthy()
     expect(kpi.getByText('2')).toBeTruthy()
 
-    // Payment collection: only online cash and collected COD, on the server total.
-    expect(await screen.findByText('62.5%')).toBeTruthy()
-    expect(screen.getByText('37.5%')).toBeTruthy()
-    expect(screen.getByText('$250.00')).toBeTruthy()
-    expect(screen.getByText('$150.00')).toBeTruthy()
+    // Payment collection is read from collected revenue, not the accrual cash
+    // rows: POS cash, card and ABA QR stay in the physical-store channel.
+    const collection = await screen.findByRole('region', {
+      name: 'Payment collection breakdown',
+    })
+    const payments = within(collection)
+
+    expect(payments.getByText('Total Collected')).toBeTruthy()
+    expect(payments.getByText('Online Shop Collected')).toBeTruthy()
+    expect(payments.getByText('Physical Store POS Collected')).toBeTruthy()
+
+    expect(payments.getAllByText('$558.00').length).toBeGreaterThan(0)
+    expect(payments.getByText('$483.00')).toBeTruthy()
+    expect(payments.getByText('$75.00')).toBeTruthy()
+    expect(payments.getByText('100%')).toBeTruthy()
+    expect(payments.getByText('86.6%')).toBeTruthy()
+    expect(payments.getByText('13.4%')).toBeTruthy()
+
+    const onlineSection = within(collection).getByRole('region', {
+      name: 'Online Shop',
+    })
+    const posSection = within(collection).getByRole('region', {
+      name: 'Physical Store POS',
+    })
+
+    expect(within(onlineSection).getByText('ABA PayWay')).toBeTruthy()
+    expect(within(onlineSection).getByText('Cash on delivery')).toBeTruthy()
+    expect(within(onlineSection).getByText('$346.00')).toBeTruthy()
+    expect(within(onlineSection).getByText('$137.00')).toBeTruthy()
+    expect(within(onlineSection).getByText('62%')).toBeTruthy()
+    expect(within(onlineSection).getByText('24.6%')).toBeTruthy()
+    expect(within(onlineSection).getByText('6 paid orders')).toBeTruthy()
+    expect(within(onlineSection).getByText('3 paid orders')).toBeTruthy()
+    expect(within(onlineSection).queryByText('QR Code - ABA')).toBeNull()
+
+    expect(within(posSection).getByText('Cash')).toBeTruthy()
+    expect(within(posSection).getByText('Card terminal')).toBeTruthy()
+    expect(within(posSection).getByText('QR Code - ABA')).toBeTruthy()
+    expect(within(posSection).getByText('$20.00')).toBeTruthy()
+    expect(within(posSection).getByText('$40.00')).toBeTruthy()
+    expect(within(posSection).getByText('$15.00')).toBeTruthy()
+    expect(within(posSection).getByText('2.7%')).toBeTruthy()
+    expect(within(posSection).getByText('2 paid orders')).toBeTruthy()
+    expect(within(posSection).getAllByText('1 paid order')).toHaveLength(2)
+    // A POS ABA QR payment is never relabelled as the online gateway.
+    expect(within(posSection).queryByText('ABA PayWay')).toBeNull()
+
+    expect(
+      payments.getByText(
+        'Includes successful online payments, completed COD collections, and confirmed POS payments. Pending, failed, expired and cancelled payments are excluded.',
+      ),
+    ).toBeTruthy()
 
     // Status tiles link to the existing filtered order list.
     const pending = await screen.findByRole('link', { name: /Pending/ })
@@ -422,6 +524,13 @@ describe('AdminDashboard (store overview)', () => {
         to: '2026-10-31',
         granularity: 'day',
       }),
+      expect.anything(),
+    )
+    expect(collectedMock).toHaveBeenLastCalledWith(
+      {
+        from: '2026-10-01',
+        to: '2026-10-31',
+      },
       expect.anything(),
     )
     expect(orderCountsMock).toHaveBeenLastCalledWith(

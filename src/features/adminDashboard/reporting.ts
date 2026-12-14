@@ -1,4 +1,5 @@
 import {
+  collectedMethodLabel,
   formatCalendarLabel,
   isCalendarDate,
   validateFinanceDateRange,
@@ -6,7 +7,9 @@ import {
 import type { FinanceTrendGranularity } from '@/types/api'
 import type {
   AdminOrderSummary,
-  CashReconciliationCurrency,
+  CollectedRevenueChannel,
+  CollectedRevenueCurrency,
+  CollectedRevenueMethod,
   MoneyString,
   OrderStatus,
 } from '@/types/api'
@@ -153,66 +156,142 @@ const parseMoney = (amount: MoneyString | null | undefined): number => {
   return Number.isFinite(value) ? value : 0
 }
 
-export type PaymentBreakdownSegment = {
-  key: 'online' | 'cod'
+export type CollectedBreakdownMethod = {
+  key: string
+  method: CollectedRevenueMethod
   label: string
   amount: MoneyString
   value: number
   share: string
+  orderCount: number
 }
 
-export type PaymentBreakdown = {
+export type CollectedBreakdownChannel = {
+  key: 'online' | 'pos'
+  channel: CollectedRevenueChannel
+  label: string
+  amount: MoneyString
+  value: number
+  share: string
+  orderCount: number
+  methods: CollectedBreakdownMethod[]
+}
+
+export type CollectedRevenueBreakdown = {
   currency: string
   total: MoneyString
   totalValue: number
-  segments: PaymentBreakdownSegment[]
+  orderCount: number
+  channels: CollectedBreakdownChannel[]
   /**
-   * True when the backend's collected total is exactly the two cash components.
+   * True when the backend's collected total equals the two channel totals.
    * The dashboard never substitutes a client sum for the server total.
    */
   reconciles: boolean
 }
 
 /**
- * Payment collection as the finance API measures it.
+ * The persisted methods that belong to each sales channel.
  *
- * `onlineCash` is successfully paid online cash (ABA PayWay) and `codCash` is
- * collected cash on delivery. The API's `cashCollected` is one cash event per
- * order, so the UI uses it as the denominator and only draws these two segments.
- * Pending, failed, expired and cancelled payments are not cash and never appear.
+ * The order is fixed so every dashboard render shows the same rows, including
+ * methods with no qualifying transaction in the selected window. A POS QR
+ * payment is only ever looked up under `POS`/`QR_CODE`; it can never be read as
+ * the online `ABA_PAYWAY` method. Labels come from the shared finance helpers so
+ * the dashboard and the collected-revenue page never drift apart.
  */
-export const paymentBreakdown = (
-  row: CashReconciliationCurrency,
-): PaymentBreakdown => {
-  const totalValue = parseMoney(row.cashCollected)
-  const onlineValue = parseMoney(row.onlineCash)
-  const codValue = parseMoney(row.codCash)
+const ONLINE_METHODS: readonly CollectedRevenueMethod[] = [
+  'ABA_PAYWAY',
+  'COD',
+]
 
-  const segments: PaymentBreakdownSegment[] = (
-    [
-      {
-        key: 'online',
-        label: 'ABA PayWay',
-        amount: row.onlineCash,
-        value: onlineValue,
-        share: formatShare(onlineValue, totalValue),
-      },
-      {
-        key: 'cod',
-        label: 'Cash on delivery',
-        amount: row.codCash,
-        value: codValue,
-        share: formatShare(codValue, totalValue),
-      },
-    ] satisfies PaymentBreakdownSegment[]
-  ).filter((segment) => segment.value > 0)
+const POS_METHODS: readonly CollectedRevenueMethod[] = [
+  'CASH',
+  'CARD_TERMINAL',
+  'QR_CODE',
+]
+
+const ZERO_MONEY: MoneyString = '0.00'
+
+/**
+ * Payment collection as the collected-revenue endpoint measures it.
+ *
+ * The server owns the qualifying set and the total: this helper only groups the
+ * methods it returned, adds zero-value rows for the methods that did not move
+ * money, and calculates display shares against the server total. It never sums
+ * payments to replace `totalCollected`, and it never relabels POS money as an
+ * online method.
+ */
+export const collectedRevenueBreakdown = (
+  row: CollectedRevenueCurrency,
+): CollectedRevenueBreakdown => {
+  const totalValue = parseMoney(row.totalCollected)
+  const methodsByKey = new Map(
+    row.paymentMethods.map((method) => [
+      `${method.channel}:${method.method}`,
+      method,
+    ]),
+  )
+
+  const channel = (
+    key: CollectedBreakdownChannel['key'],
+    label: string,
+    collected: MoneyString,
+    orderCount: number,
+    channelName: CollectedRevenueChannel,
+    definitions: readonly CollectedRevenueMethod[],
+  ): CollectedBreakdownChannel => {
+    const value = parseMoney(collected)
+
+    return {
+      key,
+      channel: channelName,
+      label,
+      amount: collected,
+      value,
+      share: formatShare(value, totalValue),
+      orderCount,
+      methods: definitions.map((method) => {
+        const persisted = methodsByKey.get(`${channelName}:${method}`)
+        const amount = persisted?.collected ?? ZERO_MONEY
+        const methodValue = parseMoney(amount)
+
+        return {
+          key: `${key}-${method}`,
+          method,
+          label: collectedMethodLabel(method),
+          amount,
+          value: methodValue,
+          share: formatShare(methodValue, totalValue),
+          orderCount: persisted?.orderCount ?? 0,
+        }
+      }),
+    }
+  }
+
+  const online = channel(
+    'online',
+    'Online Shop',
+    row.online.collected,
+    row.online.orderCount,
+    'ONLINE',
+    ONLINE_METHODS,
+  )
+  const pos = channel(
+    'pos',
+    'Physical Store POS',
+    row.pos.collected,
+    row.pos.orderCount,
+    'POS',
+    POS_METHODS,
+  )
 
   return {
     currency: row.currency,
-    total: row.cashCollected,
+    total: row.totalCollected,
     totalValue,
-    segments,
-    reconciles: Math.abs(onlineValue + codValue - totalValue) < 0.005,
+    orderCount: row.orderCount,
+    channels: [online, pos],
+    reconciles: Math.abs(online.value + pos.value - totalValue) < 0.005,
   }
 }
 

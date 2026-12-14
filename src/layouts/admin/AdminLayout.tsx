@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowUpRight,
   BadgePercent,
+  Banknote,
   Boxes,
   ChevronRight,
   ClipboardList,
@@ -55,6 +56,7 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
     items: [
       { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, exact: true, roles: ['ADMIN'] },
       { label: 'Finance & profit', to: '/admin/finance', icon: TrendingUp, exact: false, roles: ['ADMIN'] },
+      { label: 'Collected Revenue', to: '/admin/collected-revenue', icon: Banknote, exact: true, roles: ['ADMIN'] },
       { label: 'Settings', to: '/admin/settings', icon: Settings, exact: false, roles: ['ADMIN'] },
       { label: 'POS', to: '/admin/pos', icon: ReceiptText, exact: true, roles: ['ADMIN', 'CASHIER'] },
     ],

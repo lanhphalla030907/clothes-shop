@@ -165,6 +165,77 @@ export interface CashReconciliationResponse {
   byCurrency: CashReconciliationCurrency[]
 }
 
+export type CollectedRevenueChannel = 'ONLINE' | 'POS'
+export type CollectedRevenueMethod =
+  | 'ABA_PAYWAY'
+  | 'COD'
+  | 'CASH'
+  | 'CARD_TERMINAL'
+  | 'QR_CODE'
+
+/**
+ * The collected-revenue window has no recognition basis: every figure is dated
+ * by the cash event, not by delivery or booking policy.
+ */
+export interface CollectedRevenueRangeResponse {
+  from: string
+  to: string
+  timezone: string
+  currency?: string
+}
+
+/** One persisted payment method inside a sales channel. */
+export interface CollectedRevenuePaymentMethod {
+  channel: CollectedRevenueChannel
+  method: CollectedRevenueMethod
+  collected: MoneyString
+  orderCount: number
+}
+
+/** Money actually collected and the orders that produced it, for one currency. */
+export interface CollectedRevenueCurrency {
+  currency: string
+  totalCollected: MoneyString
+  orderCount: number
+  online: {
+    collected: MoneyString
+    orderCount: number
+  }
+  pos: {
+    collected: MoneyString
+    orderCount: number
+  }
+  /** Only methods with at least one qualifying transaction are returned. */
+  paymentMethods: CollectedRevenuePaymentMethod[]
+}
+
+export interface CollectedRevenueResponse {
+  range: CollectedRevenueRangeResponse
+  byCurrency: CollectedRevenueCurrency[]
+}
+
+export interface CollectedRevenueTrendBucket {
+  period: string
+  totalCollected: MoneyString
+  orderCount: number
+  onlineCollected: MoneyString
+  onlineOrderCount: number
+  posCollected: MoneyString
+  posOrderCount: number
+}
+
+export interface CollectedRevenueTrendSeries {
+  currency: string
+  buckets: CollectedRevenueTrendBucket[]
+}
+
+export interface CollectedRevenueTrendResponse {
+  range: CollectedRevenueRangeResponse
+  granularity: FinanceTrendGranularity
+  timezone: string
+  series: CollectedRevenueTrendSeries[]
+}
+
 /** Date range and currency filter accepted by every finance endpoint. */
 export interface FinanceDateRangeQuery {
   from?: string
@@ -195,3 +266,11 @@ export interface RankingsQuery extends FinanceQuery {
 
 /** Cash reconciliation deliberately has no `basis` parameter. */
 export type CashReconciliationQuery = FinanceDateRangeQuery
+
+/** Collected revenue is dated by the cash event, so it has no `basis` either. */
+export type CollectedRevenueQuery = FinanceDateRangeQuery
+
+export interface CollectedRevenueTrendQuery
+  extends FinanceDateRangeQuery {
+  granularity?: FinanceTrendGranularity
+}

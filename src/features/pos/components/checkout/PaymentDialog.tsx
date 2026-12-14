@@ -1,13 +1,18 @@
 import { useState } from 'react'
 import { formatMoney } from '@/lib/format'
-import type { PosPaymentMethod } from '@/features/pos/types'
+import type {
+  PosPaymentConfirmation,
+  PosPaymentMethod,
+  PosPaymentProvider,
+} from '@/features/pos/types'
 import { CardTerminalForm } from './CardTerminalForm'
 import { CashPaymentForm } from './CashPaymentForm'
+import { QrCodePaymentForm } from './QrCodePaymentForm'
 
 interface PaymentDialogProps {
   isOpen: boolean
   onClose: () => void
-  onConfirm: (method: PosPaymentMethod, cashReceived?: number) => void
+  onConfirm: (method: PosPaymentMethod, confirmation?: PosPaymentConfirmation) => void
   totalAmount: number
   currency: string
   isSubmitting: boolean
@@ -29,13 +34,39 @@ function PaymentDialogContent({
 }: Omit<PaymentDialogProps, 'isOpen'>) {
   const [method, setMethod] = useState<PosPaymentMethod>('CASH')
   const [cashReceived, setCashReceived] = useState(() => String(totalAmount))
+  const [qrProvider, setQrProvider] = useState<PosPaymentProvider | ''>('ABA')
+  const [qrReference, setQrReference] = useState('')
+  const [qrConfirmed, setQrConfirmed] = useState(false)
 
   const cashInputValid =
     method === 'CASH' && Number(cashReceived) >= totalAmount && Number(cashReceived) > 0
+  const qrReady = method === 'QR_CODE' && qrProvider === 'ABA' && qrConfirmed
+  const canSubmit =
+    !isSubmitting &&
+    (method === 'CASH'
+      ? cashInputValid
+      : method === 'QR_CODE'
+        ? qrReady
+        : true)
 
   const submit = () => {
-    if (method === 'CASH' && !cashInputValid) return
-    onConfirm(method, method === 'CASH' ? Number(cashReceived) : undefined)
+    if (!canSubmit) return
+    if (method === 'CASH') {
+      onConfirm(method, { cashReceived: Number(cashReceived) })
+      return
+    }
+    if (method === 'QR_CODE' && qrProvider === 'ABA') {
+      const reference = qrReference.trim()
+      onConfirm(method, {
+        paymentProvider: qrProvider,
+        paymentConfirmed: qrConfirmed,
+        ...(reference === '' ? {} : { paymentReference: reference }),
+        confirmedAmount: totalAmount.toFixed(2),
+        confirmedCurrency: currency,
+      })
+      return
+    }
+    onConfirm(method)
   }
 
   return (
@@ -71,7 +102,7 @@ function PaymentDialogContent({
           </button>
         </div>
 
-        <div className="px-5 py-5">
+        <div className="max-h-[70vh] overflow-y-auto px-5 py-5">
           <div className="mb-5 flex flex-col items-center justify-center rounded-xl bg-gray-50 py-4 ring-1 ring-gray-200">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               Total Due
@@ -82,7 +113,7 @@ function PaymentDialogContent({
           </div>
 
           <p className="mb-2 text-sm font-medium text-gray-700">Payment Method</p>
-          <div className="mb-5 grid grid-cols-2 gap-3">
+          <div className="mb-5 grid grid-cols-3 gap-2">
             {(
               [
                 {
@@ -124,12 +155,43 @@ function PaymentDialogContent({
                     </svg>
                   ),
                 },
+                {
+                  id: 'QR_CODE',
+                  label: 'QR Code',
+                  Icon: () => (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <rect width="5" height="5" x="3" y="3" rx="1" />
+                      <rect width="5" height="5" x="16" y="3" rx="1" />
+                      <rect width="5" height="5" x="3" y="16" rx="1" />
+                      <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+                      <path d="M21 21v.01" />
+                      <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+                      <path d="M3 12h.01" />
+                      <path d="M12 3h.01" />
+                      <path d="M12 16v.01" />
+                      <path d="M16 12h1" />
+                      <path d="M21 12v.01" />
+                      <path d="M12 21v-1" />
+                    </svg>
+                  ),
+                },
               ] as const
             ).map(({ id, label, Icon }) => (
               <button
                 key={id}
+                type="button"
+                aria-pressed={method === id}
                 onClick={() => setMethod(id)}
-                className={`flex h-12 items-center justify-center gap-2 rounded-lg border-2 text-sm font-semibold transition-all ${
+                className={`flex h-12 items-center justify-center gap-1.5 rounded-lg border-2 text-[13px] font-semibold transition-all ${
                   method === id
                     ? 'border-gray-900 bg-gray-900 text-white shadow-sm'
                     : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
@@ -151,6 +213,19 @@ function PaymentDialogContent({
           )}
 
           {method === 'CARD_TERMINAL' && <CardTerminalForm />}
+
+          {method === 'QR_CODE' && (
+            <QrCodePaymentForm
+              totalAmount={totalAmount}
+              currency={currency}
+              provider={qrProvider}
+              setProvider={setQrProvider}
+              reference={qrReference}
+              setReference={setQrReference}
+              confirmed={qrConfirmed}
+              setConfirmed={setQrConfirmed}
+            />
+          )}
         </div>
 
         <div className="flex gap-3 border-t border-gray-100 bg-gray-50 px-5 py-4">
@@ -163,7 +238,7 @@ function PaymentDialogContent({
           </button>
           <button
             onClick={submit}
-            disabled={isSubmitting || (method === 'CASH' && !cashInputValid)}
+            disabled={!canSubmit}
             className="h-11 flex-[1.5] rounded-lg bg-gray-900 text-sm font-semibold text-white shadow-sm hover:bg-gray-800 disabled:opacity-50"
           >
             {isSubmitting ? (

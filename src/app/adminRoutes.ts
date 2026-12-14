@@ -7,6 +7,7 @@ import { lazy } from 'react'
 const CodDashboard = lazy(() => import('@/pages/admin/cod-dashboard/CodDashboard'))
 const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'))
 const FinanceDashboard = lazy(() => import('@/pages/admin/finance/FinanceDashboard'))
+const CollectedRevenuePage = lazy(() => import('@/pages/admin/collected-revenue/CollectedRevenuePage'))
 const OrdersIndex = lazy(() => import('@/pages/admin/orders/OrdersIndex'))
 const OrderDetail = lazy(() => import('@/pages/admin/orders/OrderDetail'))
 const ProductsIndex = lazy(() => import('@/pages/admin/products/ProductsIndex'))
@@ -51,6 +52,7 @@ export const adminRoutes: RouteObject[] = [
         children: [
           { index: true, Component: AdminDashboard },
           { path: 'finance', Component: FinanceDashboard },
+          { path: 'collected-revenue', Component: CollectedRevenuePage },
           { path: 'orders', Component: OrdersIndex },
           { path: 'orders/:id', Component: OrderDetail },
           { path: 'cod-dashboard', Component: CodDashboard },

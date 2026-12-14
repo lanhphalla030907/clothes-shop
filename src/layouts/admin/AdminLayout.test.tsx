@@ -29,6 +29,7 @@ const renderAdminLayout = (initialPath: string) =>
         <Route path="/admin" element={<AdminLayout />}>
           <Route path="inventory" element={<div>Inventory page</div>} />
           <Route path="products" element={<div>Products page</div>} />
+          <Route path="collected-revenue" element={<div>Collected revenue page</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -69,5 +70,25 @@ describe('AdminLayout inventory navigation', () => {
 
     const inventoryLink = screen.getByRole('link', { name: /Inventory/ })
     expect(inventoryLink.getAttribute('aria-current')).toBeNull()
+  })
+})
+
+describe('AdminLayout collected revenue navigation', () => {
+  it('links to the dedicated collected-revenue page and marks it active', () => {
+    renderAdminLayout('/admin/collected-revenue')
+
+    const link = screen.getByRole('link', { name: /Collected Revenue/ })
+    expect(link.getAttribute('href')).toBe('/admin/collected-revenue')
+    expect(link.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('does not mark collected revenue active on the finance page', () => {
+    renderAdminLayout('/admin/products')
+
+    expect(
+      screen
+        .getByRole('link', { name: /Collected Revenue/ })
+        .getAttribute('aria-current'),
+    ).toBeNull()
   })
 })

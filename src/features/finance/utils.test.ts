@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  calendarDateInPhnomPenh,
   formatCalendarLabel,
   formatPeriodFullLabel,
   formatPeriodLabel,
@@ -8,6 +9,7 @@ import {
   pageBounds,
   parseFinancePageSize,
   parsePositiveInteger,
+  shiftCalendarDate,
   validateFinanceDateRange,
 } from './utils'
 
@@ -55,5 +57,19 @@ describe('finance utils', () => {
     expect(parseFinancePageSize('999')).toBe(20)
     expect(pageBounds(2, 20, 41)).toEqual({ first: 21, last: 40 })
     expect(pageBounds(1, 20, 0)).toEqual({ first: 0, last: 0 })
+  })
+
+  it('resolves quick-range dates in Asia/Phnom_Penh, not the browser timezone', () => {
+    // 2026-12-13T17:30:00Z is already 14 December in Phnom Penh (UTC+7).
+    expect(
+      calendarDateInPhnomPenh(new Date('2026-12-13T17:30:00.000Z')),
+    ).toBe('2026-12-14')
+    expect(
+      calendarDateInPhnomPenh(new Date('2026-12-13T16:59:59.000Z')),
+    ).toBe('2026-12-13')
+
+    expect(shiftCalendarDate('2026-12-14', -6)).toBe('2026-12-08')
+    expect(shiftCalendarDate('2026-03-01', -1)).toBe('2026-02-28')
+    expect(shiftCalendarDate('2026-12-31', 1)).toBe('2027-01-01')
   })
 })

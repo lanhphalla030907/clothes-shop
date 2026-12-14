@@ -1,56 +1,47 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { formatCount } from '@/features/finance/utils'
 import { formatMoney } from '@/lib/money'
-import { CHART_COLORS } from './chartFormatters'
-import type { CashReconciliationCurrency } from '@/types/api'
-import { paymentBreakdown } from '@/features/adminDashboard/reporting'
+import type { MoneyString } from '@/types/api'
 
-interface PaymentDonutChartProps {
-  row: CashReconciliationCurrency
-  className?: string
-  ariaLabel?: string
-}
-
-interface DonutSegment {
-  key: 'online' | 'cod'
+export interface PaymentDonutSegment {
+  key: string
   label: string
   value: number
-  amount: string
+  amount: MoneyString
   share: string
   color: string
   count: number
   countLabel: string
 }
 
+interface PaymentDonutChartProps {
+  total: MoneyString
+  currency: string
+  segments: readonly PaymentDonutSegment[]
+  className?: string
+  ariaLabel?: string
+  /** Hide the side legend when the caller renders its own channel summary. */
+  showLegend?: boolean
+}
+
 export function PaymentDonutChart({
-  row,
+  total,
+  currency,
+  segments,
   className = '',
   ariaLabel = 'Payment collection breakdown',
+  showLegend = true,
 }: PaymentDonutChartProps) {
-  const breakdown = paymentBreakdown(row)
-  const totalValue = Number(breakdown.total)
+  const totalValue = Number(total)
 
-  if (totalValue <= 0 || breakdown.segments.length === 0) {
+  if (totalValue <= 0 || segments.length === 0) {
     return (
       <div className="border border-line bg-bone px-4 py-6 text-center text-[13px] text-graphite" role="img" aria-label={ariaLabel}>
-        <p className="font-semibold text-ink">No cash collected in this period</p>
-        <p className="mt-1 text-graphite">Only successful online payments and completed COD collections count as collected cash.</p>
+        <p className="font-semibold text-ink">No collections in this period</p>
+        <p className="mt-1 text-graphite">Successful online payments, completed COD collections and confirmed POS payments will appear here.</p>
       </div>
     )
   }
-
-  const segments: DonutSegment[] = breakdown.segments.map((segment) => ({
-    key: segment.key,
-    label: segment.label,
-    value: segment.value,
-    amount: segment.amount,
-    share: segment.share,
-    color: CHART_COLORS[segment.key],
-    count: segment.key === 'online'
-      ? row.counts.onlinePaidOrders
-      : row.counts.codCollectedOrders,
-    countLabel: segment.key === 'online' ? 'paid orders' : 'collections',
-  }))
 
   const chartData = segments.map((segment) => ({
     name: segment.label,
@@ -99,52 +90,43 @@ export function PaymentDonutChart({
               Collected
             </span>
             <span className="mt-1 max-w-[5.5rem] font-mono text-[13px] font-semibold leading-tight text-ink tabular-nums">
-              {formatMoney(row.cashCollected, row.currency)}
+              {formatMoney(total, currency)}
             </span>
           </div>
         </div>
 
-        <dl className="min-w-0 flex-1 divide-y divide-line-soft">
-          {segments.map((segment) => (
-            <div key={segment.key} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-              <dt className="flex min-w-0 items-start gap-2">
-                <span
-                  aria-hidden
-                  className="mt-1.5 size-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: segment.color }}
-                />
-                <span>
-                  <span className="block text-[12.5px] font-medium text-ink">
-                    {segment.label}
+        {showLegend && (
+          <dl className="min-w-0 flex-1 divide-y divide-line-soft">
+            {segments.map((segment) => (
+              <div key={segment.key} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                <dt className="flex min-w-0 items-start gap-2">
+                  <span
+                    aria-hidden
+                    className="mt-1.5 size-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: segment.color }}
+                  />
+                  <span>
+                    <span className="block text-[12.5px] font-medium text-ink">
+                      {segment.label}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-ash">
+                      {formatCount(segment.count)} {segment.countLabel}
+                    </span>
+                  </span>
+                </dt>
+                <dd className="shrink-0 text-right">
+                  <span className="block font-mono text-[12.5px] font-semibold text-ink tabular-nums">
+                    {formatMoney(segment.amount, currency)}
                   </span>
                   <span className="mt-0.5 block text-[11px] text-ash">
-                    {formatCount(segment.count)} {segment.countLabel}
+                    {segment.share}
                   </span>
-                </span>
-              </dt>
-              <dd className="shrink-0 text-right">
-                <span className="block font-mono text-[12.5px] font-semibold text-ink tabular-nums">
-                  {formatMoney(segment.amount, row.currency)}
-                </span>
-                <span className="mt-0.5 block text-[11px] text-ash">
-                  {segment.share}
-                </span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
-
-      <p className="border-t border-line-soft pt-3 text-[11.5px] leading-relaxed text-graphite">
-        Only successful online payments and completed COD collections are
-        included. Pending, failed, expired and cancelled payments are not cash.
-      </p>
-      {!breakdown.reconciles && (
-        <p className="text-[11.5px] font-medium text-warning">
-          The collected total does not exactly equal the two cash components.
-          The server total is shown unchanged.
-        </p>
-      )}
     </div>
   )
 }
