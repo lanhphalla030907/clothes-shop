@@ -583,3 +583,18 @@
       animation: none;
     }
   }
+
+/* ------------------------------------------------------------------
+   Mobile Safari focus-zoom prevention
+   iOS Safari auto-zooms focused form controls when computed font-size < 16px.
+   Enforce >=16px for text-entry controls on small screens only; desktop keeps
+   the existing component typography. Unlayered so it wins over Tailwind
+   utility font-size classes on mobile (where the zoom actually occurs).
+------------------------------------------------------------------ */
+@media (max-width: 767.98px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='image']):not([type='button']):not([type='submit']):not([type='reset']):not([type='color']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}

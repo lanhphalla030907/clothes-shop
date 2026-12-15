@@ -1,9 +1,5 @@
 import { useRef } from 'react'
 import { motion, useAnimationFrame, useReducedMotion } from 'framer-motion'
-
-/* ================================================================== */
-/* PRODUCTS                                                            */
-/* ================================================================== */
 type Product = { id: string; name: string; image: string }
 
 const products: Product[] = [
@@ -199,9 +195,6 @@ function TeeRail({ reduced, kickRef }: { reduced: boolean | null; kickRef: React
   )
 }
 
-/* ================================================================== */
-/* Hero                                                                */
-/* ================================================================== */
 export function Hero() {
   const reduced = useReducedMotion()
   const kickRef = useRef<(d: 1 | -1) => void>(() => {})

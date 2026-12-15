@@ -204,7 +204,7 @@ export function ProductFiltersSidebar({
                   setPriceError(null)
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && handlePriceApply()}
-                className="w-full border border-line bg-paper pl-6 pr-2 py-1.5 font-mono text-[13px] text-ink placeholder:text-graphite/50 focus:border-ink focus:outline-none"
+                className="w-full border border-line bg-paper pl-6 pr-2 py-1.5 font-mono text-base text-ink placeholder:text-graphite/50 focus:border-ink focus:outline-none md:text-[13px]"
               />
             </div>
           </div>
@@ -225,7 +225,7 @@ export function ProductFiltersSidebar({
                   setPriceError(null)
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && handlePriceApply()}
-                className="w-full border border-line bg-paper pl-6 pr-2 py-1.5 font-mono text-[13px] text-ink placeholder:text-graphite/50 focus:border-ink focus:outline-none"
+                className="w-full border border-line bg-paper pl-6 pr-2 py-1.5 font-mono text-base text-ink placeholder:text-graphite/50 focus:border-ink focus:outline-none md:text-[13px]"
               />
             </div>
           </div>

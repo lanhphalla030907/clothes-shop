@@ -10,7 +10,7 @@ import { CartActionsProvider } from '@/features/cart/CartActionsProvider'
 import { useCartActions } from '@/features/cart/useCartActions'
 import { WishlistActionsProvider } from '@/features/wishlist/WishlistActionsProvider'
 import { ApiError, toUserMessage } from '@/lib/api/errors'
-import { emitUnauthorized, writeAccessToken } from '@/lib/api/session'
+import { clearAccessToken, emitUnauthorized, readAccessToken, writeAccessToken } from '@/lib/api/session'
 import { AuthProvider } from './AuthProvider'
 import { LOGIN_REQUIRED } from './loginRequired'
 import { useAuth } from './useAuth'
@@ -113,7 +113,9 @@ const settleAuth = () =>
 const storefrontRoutes = () => routes.find((route) => route.Component && !route.path)
 
 beforeEach(() => {
+  clearAccessToken()
   window.localStorage.clear()
+  document.cookie = 'lomor_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
   feedback.showFeedback.mockClear()
   feedback.confirmFeedback.mockClear()
   feedback.confirmFeedback.mockResolvedValue(true)
@@ -127,6 +129,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  clearAccessToken()
   window.localStorage.clear()
 })
 
@@ -245,6 +248,7 @@ describe('centralized login-required handling', () => {
       emitUnauthorized({ hadToken: true })
     })
 
+    expect(readAccessToken()).toBeNull()
     expect(window.localStorage.getItem(SESSION_KEY)).toBeNull()
     expect(feedback.showFeedback).toHaveBeenCalledTimes(1)
     expect(feedback.showFeedback).toHaveBeenCalledWith({
@@ -269,6 +273,7 @@ describe('centralized login-required handling', () => {
 
     expect(feedback.showFeedback).toHaveBeenCalledTimes(1)
 
+    clearAccessToken()
     window.localStorage.clear()
     feedback.confirmFeedback.mockClear()
     const button = screen.getByRole('button', { name: 'Add to bag' })

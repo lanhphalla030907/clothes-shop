@@ -81,9 +81,31 @@ export const registerUser = async (input: RegisterInput): Promise<AuthUser> => {
   return user
 }
 
-/** The message the API answers both password-reset calls with. */
-interface PasswordResetMessage {
+/** The message the API answers email-verification and password-reset calls with. */
+interface AuthActionMessage {
   message?: string
+}
+
+export const verifyEmail = async (token: string): Promise<string> => {
+  const result = await apiPost<AuthActionMessage>(API.verifyEmail, { token })
+
+  if (result === undefined || typeof result.message !== 'string' || result.message.length === 0) {
+    throw new ApiError('Your email could not be verified.', { kind: 'unknown' })
+  }
+
+  return result.message
+}
+
+export const resendVerificationEmail = async (email: string): Promise<string> => {
+  const result = await apiPost<AuthActionMessage>(API.resendVerification, { email })
+
+  if (result === undefined || typeof result.message !== 'string' || result.message.length === 0) {
+    throw new ApiError('The verification email request could not be completed.', {
+      kind: 'unknown',
+    })
+  }
+
+  return result.message
 }
 
 /**
@@ -94,7 +116,7 @@ interface PasswordResetMessage {
  * the server broke its contract, not that the address was unknown.
  */
 export const requestPasswordReset = async (email: string): Promise<string> => {
-  const result = await apiPost<PasswordResetMessage>(API.forgotPassword, { email })
+  const result = await apiPost<AuthActionMessage>(API.forgotPassword, { email })
 
   if (result === undefined || typeof result.message !== 'string' || result.message.length === 0) {
     throw new ApiError('The reset request could not be completed.', { kind: 'unknown' })
@@ -109,7 +131,7 @@ export const submitPasswordReset = async (input: {
   newPassword: string
   confirmPassword: string
 }): Promise<string> => {
-  const result = await apiPost<PasswordResetMessage>(API.resetPassword, input)
+  const result = await apiPost<AuthActionMessage>(API.resetPassword, input)
 
   if (result === undefined || typeof result.message !== 'string' || result.message.length === 0) {
     throw new ApiError('The password could not be reset.', { kind: 'unknown' })
@@ -216,10 +238,54 @@ export const registerErrorMessage = (error: unknown): string => {
     if (error.kind === 'conflict') {
       return error.details[0] ?? 'An account with this email already exists.'
     }
+    if (error.kind === 'unavailable') {
+      return (
+        error.details[0] ??
+        'Email verification is temporarily unavailable. Please try again later.'
+      )
+    }
     if (error.kind === 'rateLimited')
       return 'Too many attempts just now. Give it a moment, then try again.'
     if (error.kind === 'validation')
       return error.details[0] ?? 'Check the details you entered and try again.'
+  }
+
+  return toUserMessage(error)
+}
+
+const VERIFICATION_UNAVAILABLE_MESSAGE =
+  'Email verification is temporarily unavailable. Please try again later.'
+
+export const verifyEmailErrorMessage = (error: unknown): string => {
+  if (isApiError(error)) {
+    if (error.kind === 'validation' || error.kind === 'unauthorized') {
+      return (
+        error.details[0] ??
+        'This email verification link is invalid or has expired. Request a new one.'
+      )
+    }
+    if (error.kind === 'unavailable') {
+      return error.details[0] ?? VERIFICATION_UNAVAILABLE_MESSAGE
+    }
+    if (error.kind === 'rateLimited') {
+      return 'Too many attempts just now. Give it a moment, then try again.'
+    }
+  }
+
+  return toUserMessage(error)
+}
+
+export const resendVerificationErrorMessage = (error: unknown): string => {
+  if (isApiError(error)) {
+    if (error.kind === 'unavailable') {
+      return error.details[0] ?? VERIFICATION_UNAVAILABLE_MESSAGE
+    }
+    if (error.kind === 'rateLimited') {
+      return 'Too many verification requests just now. Give it a minute, then try again.'
+    }
+    if (error.kind === 'validation') {
+      return error.details[0] ?? 'Check your email address and try again.'
+    }
   }
 
   return toUserMessage(error)

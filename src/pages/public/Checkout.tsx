@@ -224,7 +224,7 @@ export default function Checkout() {
                   id="country"
                   value={values.country}
                   onChange={(e) => update('country')(e.target.value)}
-                  className="h-12 w-full appearance-none border-b border-line bg-transparent text-sm transition-colors duration-400 focus:border-ink focus:outline-none"
+                  className="h-12 w-full appearance-none border-b border-line bg-transparent text-base transition-colors duration-400 focus:border-ink focus:outline-none md:text-sm"
                 >
                   {['United States', 'United Kingdom', 'Canada', 'Japan', 'Germany', 'Australia'].map(
                     (country) => (
@@ -407,7 +407,7 @@ function Field({
         aria-invalid={Boolean(error)}
         data-invalid={error ? 'true' : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-12 w-full border-b bg-transparent text-[15px] transition-colors duration-400 ease-editorial placeholder:text-ash focus:outline-none ${
+        className={`h-12 w-full border-b bg-transparent text-base transition-colors duration-400 ease-editorial placeholder:text-ash focus:outline-none md:text-[15px] ${
           error ? 'border-signal' : 'border-line focus:border-ink'
         } ${mono ? 'font-mono tracking-[0.08em] tabular-nums' : ''}`}
       />

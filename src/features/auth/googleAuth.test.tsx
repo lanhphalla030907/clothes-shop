@@ -8,6 +8,7 @@ import Login from '@/pages/public/Login'
 import Register from '@/pages/public/Register'
 import Profile from '@/pages/account/Profile'
 import * as authApi from '@/features/auth/api'
+import { clearAccessToken, readAccessToken } from '@/lib/api/session'
 
 vi.mock('@/context/feedbackContext', () => ({
   useFeedback: () => ({
@@ -31,10 +32,12 @@ describe('Google Authentication Frontend Integration', () => {
   beforeEach(() => {
     cleanup()
     vi.clearAllMocks()
+    clearAccessToken()
     localStorage.clear()
   })
 
   afterEach(() => {
+    clearAccessToken()
     cleanup()
   })
 
@@ -148,6 +151,9 @@ describe('Google Authentication Frontend Integration', () => {
 
     expect(success).toBe(true)
     expect(authApi.loginWithGoogle).toHaveBeenCalledWith('google.id.token.credential', undefined)
+    expect(readAccessToken()).toBe('test-google-access-token')
+    expect(localStorage.getItem('ctrl.session.v1')).toBeNull()
+    expect(localStorage.length).toBe(0)
     await waitFor(() => {
       expect(authContextResult.user?.email).toBe('test@example.com')
     })

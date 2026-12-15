@@ -42,6 +42,8 @@ export const STOREFRONT_BASE_URL =
 /** Paths, named once so a route change is a single-file edit. */
 export const API = {
   login: '/auth/login',
+  verifyEmail: '/auth/verify-email',
+  resendVerification: '/auth/resend-verification',
   forgotPassword: '/auth/forgot-password',
   resetPassword: '/auth/reset-password',
   changePassword: '/auth/change-password',

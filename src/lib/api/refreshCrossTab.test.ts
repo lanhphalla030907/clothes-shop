@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const SESSION_KEY = 'ctrl.session.v1'
+const LEGACY_SESSION_KEY = 'ctrl.session.v1'
 const IDB_KEY = 'current'
 
 const res = (body: unknown, status = 200): Response =>
@@ -9,10 +9,6 @@ const res = (body: unknown, status = 200): Response =>
     status,
     text: async () => JSON.stringify(body),
   }) as Response
-
-const seed = (accessToken: string): void => {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ accessToken, expiresAt: null }))
-}
 
 /** Shared IndexedDB stand-in: every simulated tab sees the same pending record. */
 interface FakeIdbRequest {
@@ -65,7 +61,7 @@ const installIdb = (): Map<string, unknown> => {
   return data
 }
 
-/** Each call is a fresh JS realm (fresh module state) over shared browser storage. */
+/** Each call is a fresh JS realm (isolated in-memory session) over shared browser state. */
 const loadTab = async () => {
   vi.resetModules()
   const client = await import('./client')
@@ -77,6 +73,8 @@ const loadTab = async () => {
     refreshAccessToken: refresh.refreshAccessToken,
     readAccessToken: session.readAccessToken,
     readTokenGeneration: session.readTokenGeneration,
+    writeAccessToken: session.writeAccessToken,
+    clearAccessToken: session.clearAccessToken,
     onUnauthorized: session.onUnauthorized,
     readPendingOperation: operation.readPendingOperation,
   }
@@ -101,14 +99,13 @@ const waitFor = async (predicate: () => boolean): Promise<void> => {
   }
 }
 
-describe('cross-tab refresh coordination', () => {
+describe('cross-tab refresh coordination (in-memory tokens)', () => {
   let data: Map<string, unknown>
 
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
     document.cookie = 'lomor_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
-    document.cookie = 'lomor_csrf=csrf-1'
     data = installIdb()
   })
 
@@ -119,12 +116,21 @@ describe('cross-tab refresh coordination', () => {
     sessionStorage.clear()
   })
 
-  it('two tabs refreshing at once perform one refresh with one operation key', async () => {
+  it('two tabs refreshing at once serialize under the lock with valid operation keys and no storage writes', async () => {
     const keys: string[] = []
+    let activeRefreshes = 0
+    let maxConcurrentRefreshes = 0
+    let cookieGeneration = 0
+
     installFetch(async (url, init) => {
       if (url.endsWith('/auth/refresh')) {
+        activeRefreshes += 1
+        maxConcurrentRefreshes = Math.max(maxConcurrentRefreshes, activeRefreshes)
+        await new Promise((resolve) => setTimeout(resolve, 10))
         keys.push(keyFrom(init))
-        return res({ accessToken: 'winner', expiresIn: '15m' })
+        cookieGeneration += 1
+        activeRefreshes -= 1
+        return res({ accessToken: `token-${cookieGeneration}`, expiresIn: '15m' })
       }
       return res({ ok: true })
     })
@@ -135,49 +141,90 @@ describe('cross-tab refresh coordination', () => {
 
     expect(first.ok).toBe(true)
     expect(second.ok).toBe(true)
-    expect(keys).toHaveLength(1)
-    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(maxConcurrentRefreshes).toBe(1)
+    expect(keys).toHaveLength(2)
+    for (const key of keys) {
+      expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    }
+    expect(a.readAccessToken()).not.toBeNull()
+    expect(b.readAccessToken()).not.toBeNull()
+    expect(localStorage.getItem(LEGACY_SESSION_KEY)).toBeNull()
+    expect(localStorage.length).toBe(0)
     expect(data.size).toBe(0)
   })
 
-  it('three tabs receiving 401 concurrently share the winner token', async () => {
-    seed('old')
+  it('three tabs receiving 401 concurrently rotate sequentially without refresh reuse', async () => {
+    let activeCookie = 'refresh-0'
+    let activeRefreshes = 0
+    let maxConcurrent = 0
     let refreshCalls = 0
+    const issuedTokens = new Set<string>()
+    const usedRefreshCookies = new Set<string>()
+
     installFetch(async (url, init) => {
       if (url.endsWith('/auth/refresh')) {
-        refreshCalls++
-        return res({ accessToken: 'new-token', expiresIn: '15m' })
+        activeRefreshes += 1
+        maxConcurrent = Math.max(maxConcurrent, activeRefreshes)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        if (usedRefreshCookies.has(activeCookie)) {
+          activeRefreshes -= 1
+          return res({ code: 'REFRESH_TOKEN_REUSE', message: 'Reuse detected' }, 401)
+        }
+        usedRefreshCookies.add(activeCookie)
+        refreshCalls += 1
+        activeCookie = `refresh-${refreshCalls}`
+        const accessToken = `new-token-${refreshCalls}`
+        issuedTokens.add(accessToken)
+        activeRefreshes -= 1
+        return res({ accessToken, expiresIn: '15m' })
       }
-      return (init?.headers as Record<string, string> | undefined)?.Authorization ===
-        'Bearer new-token'
+      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization
+      const token = auth?.replace(/^Bearer /, '')
+      return token !== undefined && issuedTokens.has(token)
         ? res({ ok: true })
         : res({ message: 'Unauthorized' }, 401)
     })
+
     const tabs = [await loadTab(), await loadTab(), await loadTab()]
+    for (const tab of tabs) tab.writeAccessToken('old', 3600)
 
     const results = await Promise.all(tabs.map((tab) => tab.apiRequest('/p')))
 
     expect(results).toHaveLength(3)
-    expect(refreshCalls).toBe(1)
+    expect(maxConcurrent).toBe(1)
+    expect(refreshCalls).toBe(3)
     for (const tab of tabs) {
-      expect(tab.readAccessToken()).toBe('new-token')
-      expect(tab.readTokenGeneration()).toBe(1)
+      const token = tab.readAccessToken()
+      expect(token).not.toBeNull()
+      expect(issuedTokens.has(token ?? '')).toBe(true)
+      expect(tab.readTokenGeneration()).toBe(2)
     }
+    expect(localStorage.length).toBe(0)
   })
 
-  it('a second tab reads the updated access token from the session store', async () => {
-    installFetch(async (url) =>
-      url.endsWith('/auth/refresh')
-        ? res({ accessToken: 'shared-token', expiresIn: 900 })
-        : res({}),
-    )
+  it('isolates in-memory access tokens per tab and allows a newly opened tab to bootstrap via cookie rotation', async () => {
+    let rotation = 0
+    installFetch(async (url) => {
+      if (url.endsWith('/auth/refresh')) {
+        rotation += 1
+        return res({ accessToken: `tab-token-${rotation}`, expiresIn: 900 })
+      }
+      return res({})
+    })
     const a = await loadTab()
     const b = await loadTab()
     expect(a.readTokenGeneration()).toBe(0)
 
     expect((await a.refreshAccessToken()).ok).toBe(true)
 
-    expect(b.readAccessToken()).toBe('shared-token')
+    expect(a.readAccessToken()).toBe('tab-token-1')
+    expect(a.readTokenGeneration()).toBe(1)
+    expect(b.readAccessToken()).toBeNull()
+    expect(b.readTokenGeneration()).toBe(0)
+    expect(localStorage.getItem(LEGACY_SESSION_KEY)).toBeNull()
+
+    expect((await b.refreshAccessToken()).ok).toBe(true)
+    expect(b.readAccessToken()).toBe('tab-token-2')
     expect(b.readTokenGeneration()).toBe(1)
   })
 
@@ -207,6 +254,8 @@ describe('cross-tab refresh coordination', () => {
 
     expect(keys).toHaveLength(2)
     expect(keys[1]).toBe(keys[0])
+    expect(reloaded.readAccessToken()).toBe('after-reload')
+    expect(localStorage.length).toBe(0)
   })
 
   it('retries after a timeout with the same operation key', async () => {
@@ -224,10 +273,10 @@ describe('cross-tab refresh coordination', () => {
 
     expect(keys).toHaveLength(2)
     expect(keys[1]).toBe(keys[0])
+    expect(tab.readAccessToken()).toBe('retry-token')
   })
 
-  it('a late 401 cannot overwrite a newer token or log out the session', async () => {
-    seed('old')
+  it('a late 401 within the same tab reuses the newer token without another refresh', async () => {
     const authHeaders: (string | undefined)[] = []
     let releaseLate!: () => void
     const late = new Promise<void>((resolve) => {
@@ -237,8 +286,47 @@ describe('cross-tab refresh coordination', () => {
     let unauthorized = 0
     installFetch(async (url, init) => {
       if (url.endsWith('/auth/refresh')) {
-        refreshCalls++
+        refreshCalls += 1
         return res({ accessToken: 'fresh', expiresIn: '15m' })
+      }
+      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization
+      authHeaders.push(auth)
+      if (auth === 'Bearer old') {
+        await late
+        return res({ message: 'Unauthorized' }, 401)
+      }
+      return res({ ok: true })
+    })
+    const tab = await loadTab()
+    tab.writeAccessToken('old', 3600)
+    tab.onUnauthorized(() => {
+      unauthorized += 1
+    })
+
+    const staleRequest = tab.apiRequest('/p')
+    await waitFor(() => authHeaders[0] === 'Bearer old')
+    expect((await tab.refreshAccessToken()).ok).toBe(true)
+    releaseLate()
+
+    expect((await staleRequest) as { ok: true } | undefined).toBeDefined()
+    expect(refreshCalls).toBe(1)
+    expect(authHeaders).toEqual(['Bearer old', 'Bearer fresh'])
+    expect(tab.readAccessToken()).toBe('fresh')
+    expect(unauthorized).toBe(0)
+  })
+
+  it('a late 401 in another tab refreshes safely via cookie rotation without logging out either tab', async () => {
+    const authHeaders: (string | undefined)[] = []
+    let releaseLate!: () => void
+    const late = new Promise<void>((resolve) => {
+      releaseLate = resolve
+    })
+    let rotation = 0
+    let unauthorized = 0
+    installFetch(async (url, init) => {
+      if (url.endsWith('/auth/refresh')) {
+        rotation += 1
+        return res({ accessToken: `fresh-${rotation}`, expiresIn: '15m' })
       }
       const auth = (init?.headers as Record<string, string> | undefined)?.Authorization
       authHeaders.push(auth)
@@ -250,8 +338,10 @@ describe('cross-tab refresh coordination', () => {
     })
     const winner = await loadTab()
     const stale = await loadTab()
+    winner.writeAccessToken('old', 3600)
+    stale.writeAccessToken('old', 3600)
     stale.onUnauthorized(() => {
-      unauthorized++
+      unauthorized += 1
     })
 
     const staleRequest = stale.apiRequest('/p')
@@ -259,15 +349,14 @@ describe('cross-tab refresh coordination', () => {
     expect((await winner.refreshAccessToken()).ok).toBe(true)
     releaseLate()
 
-    expect((await staleRequest as { ok: true } | undefined)).toBeDefined()
-    expect(refreshCalls).toBe(1)
-    expect(authHeaders).toEqual(['Bearer old', 'Bearer fresh'])
-    expect(stale.readAccessToken()).toBe('fresh')
+    expect((await staleRequest) as { ok: true } | undefined).toBeDefined()
+    expect(rotation).toBe(2)
+    expect(winner.readAccessToken()).toBe('fresh-1')
+    expect(stale.readAccessToken()).toBe('fresh-2')
     expect(unauthorized).toBe(0)
   })
 
   it('broadcasts only operation metadata and never credentials', async () => {
-    seed('secret-access-token')
     document.cookie = 'lomor_csrf=secret-csrf-token'
     const posts = vi.spyOn(BroadcastChannel.prototype, 'postMessage')
     installFetch(async (url) =>
@@ -276,6 +365,7 @@ describe('cross-tab refresh coordination', () => {
         : res({}),
     )
     const tab = await loadTab()
+    tab.writeAccessToken('secret-access-token', 3600)
 
     expect((await tab.refreshAccessToken()).ok).toBe(true)
 
@@ -290,16 +380,17 @@ describe('cross-tab refresh coordination', () => {
     for (const secret of ['secret-access-token', 'secret-new-access-token', 'secret-csrf-token', 'lomor_refresh']) {
       expect(wire).not.toContain(secret)
     }
+    expect(localStorage.length).toBe(0)
   })
 
   it('fails closed when Web Locks is unavailable', async () => {
     const descriptor = Object.getOwnPropertyDescriptor(navigator, 'locks')
     const fetchMock = installFetch(async () => res({ accessToken: 'should-not-happen', expiresIn: '15m' }))
-    seed('keep-me')
     Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined })
 
     try {
       const tab = await loadTab()
+      tab.writeAccessToken('keep-me', 3600)
       const outcome = await tab.refreshAccessToken()
 
       expect(outcome.ok).toBe(false)
@@ -312,11 +403,10 @@ describe('cross-tab refresh coordination', () => {
   })
 
   it('stops after one refresh when stale replays keep returning 401', async () => {
-    seed('old')
     let refreshCalls = 0
     installFetch(async (url) => {
       if (url.endsWith('/auth/refresh')) {
-        refreshCalls++
+        refreshCalls += 1
         return res(
           {
             statusCode: 401,
@@ -329,11 +419,13 @@ describe('cross-tab refresh coordination', () => {
       return res({ message: 'Unauthorized' }, 401)
     })
     const tab = await loadTab()
+    tab.writeAccessToken('old', 3600)
+    const expectedGen = tab.readTokenGeneration()
 
     await expect(tab.apiRequest('/p')).rejects.toMatchObject({ status: 401 })
 
     expect(refreshCalls).toBe(1)
     expect(tab.readAccessToken()).toBe('old')
-    expect(tab.readTokenGeneration()).toBe(0)
+    expect(tab.readTokenGeneration()).toBe(expectedGen)
   })
 })

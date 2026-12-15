@@ -8,16 +8,6 @@ import { ProductImagesSection } from '@/features/adminProducts/components/Produc
 import { useAdminProducts } from '@/features/adminProducts/useAdminProducts'
 import { toUserMessage } from '@/lib/api/errors'
 
-/**
- * Standalone product-image management.
- *
- * The administrator picks a product, then works with that product's images only.
- * Every image route is nested under the chosen product, so no upload, edit,
- * delete or primary-image change is ever sent without a valid product association.
- * The gallery logic itself is the same `ProductImagesSection` used on Edit
- * Product — nothing is duplicated here.
- */
-
 export default function ProductImagesIndex() {
   const products = useAdminProducts({})
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -26,7 +16,7 @@ export default function ProductImagesIndex() {
 
   if (products.isLoading) {
     return (
-      <div className="max-w-5xl space-y-8">
+      <div className="w-full max-w-5xl space-y-6 overflow-x-hidden sm:space-y-8">
         <AdminPageHeader eyebrow="Catalogue" title="Product images" />
         <SkeletonCard rows={3} />
       </div>
@@ -35,47 +25,62 @@ export default function ProductImagesIndex() {
 
   if (products.error !== undefined) {
     return (
-      <div className="max-w-5xl space-y-8">
+      <div className="w-full max-w-5xl space-y-6 overflow-x-hidden sm:space-y-8">
         <AdminPageHeader eyebrow="Catalogue" title="Product images" />
-        <ErrorState message={toUserMessage(products.error)} onRetry={products.refetch} />
+        <ErrorState
+          message={toUserMessage(products.error)}
+          onRetry={products.refetch}
+        />
       </div>
     )
   }
 
   return (
-    <div className="space-y-8">
+    <div className="w-full max-w-full space-y-6 overflow-x-hidden pb-6 sm:max-w-5xl sm:space-y-8 sm:pb-8">
       <AdminPageHeader
         eyebrow="Catalogue"
         title="Product images"
         description="Pick a product, then upload, edit or delete its gallery images. The primary image is the one shown first on the product page."
         action={
-          <Action to="/admin/products/new" size="sm" variant="outline">
+          <Action
+            to="/admin/products/new"
+            size="sm"
+            variant="outline"
+            className="w-full justify-center sm:w-auto"
+          >
             Create a product
           </Action>
         }
       />
 
-      <div className="rounded-xl border border-line bg-paper-pure p-6 sm:p-8 shadow-xs">
+      <div className="w-full min-w-0 rounded-xl border border-line bg-paper-pure p-3.5 shadow-xs sm:p-6 lg:p-8">
         <ProductSelector
           placeholder="Search products by name or slug"
           onSelect={(product) => setSelectedId(product.id)}
         />
 
-        {selected === null ? (
-          <EmptyState
-            align="left"
-            eyebrow="No product selected"
-            title="Choose a product to manage its images"
-            description="Search the catalogue above and select a product. Its images appear below, ready to upload, edit or delete."
-            action={
-              <Action to="/admin/products/new" size="sm" variant="outline">
-                Create a product first
-              </Action>
-            }
-          />
-        ) : (
-          <ProductImagesSection product={selected} />
-        )}
+        <div className="mt-4 sm:mt-6">
+          {selected === null ? (
+            <EmptyState
+              align="left"
+              eyebrow="No product selected"
+              title="Choose a product to manage its images"
+              description="Search the catalogue above and select a product. Its images appear below, ready to upload, edit or delete."
+              action={
+                <Action
+                  to="/admin/products/new"
+                  size="sm"
+                  variant="outline"
+                  className="w-full justify-center sm:w-auto"
+                >
+                  Create a product first
+                </Action>
+              }
+            />
+          ) : (
+            <ProductImagesSection product={selected} />
+          )}
+        </div>
       </div>
     </div>
   )

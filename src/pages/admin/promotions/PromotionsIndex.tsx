@@ -21,7 +21,6 @@ import { AdminStatCard } from '@/components/admin/AdminStatCard'
 import { FormError, SelectField, TextAreaField, TextField } from '@/components/account/Field'
 import { EmptyState, ErrorState, InlineNotice } from '@/components/account/States'
 import { Modal } from '@/components/account/Modal'
-
 import { Money } from '@/components/account/Bits'
 import { useFeedback } from '@/context/feedbackContext'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
@@ -177,12 +176,6 @@ export default function PromotionsIndex() {
     setPage(1)
   }
 
-  /**
-   * Runs a promotion mutation and reports whether it succeeded.
-   *
-   * The boolean matters for the editor: a rejected save must keep the modal open
-   * so the operator can correct the field the server objected to.
-   */
   const mutate = async (
     work: () => Promise<unknown>,
     success: string,
@@ -256,13 +249,13 @@ export default function PromotionsIndex() {
       : Math.min(pagination.page * pagination.limit, pagination.total)
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <AdminPageHeader
         eyebrow="Sales"
         title="Promotions"
         description="Manage coupons and automatic discounts. Amounts shown to customers are always calculated by the server."
         action={
-          <Action size="sm" onClick={() => openEditor(null)}>
+          <Action size="sm" onClick={() => openEditor(null)} className="w-full sm:w-auto justify-center">
             <Plus size={15} strokeWidth={1.8} aria-hidden />
             New promotion
           </Action>
@@ -277,7 +270,7 @@ export default function PromotionsIndex() {
         {promotions.error === undefined && counts.error !== undefined && (
           <InlineNotice message={toUserMessage(counts.error)} />
         )}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           <AdminStatCard
             label="Total promotions"
             value={total ?? '—'}
@@ -312,9 +305,9 @@ export default function PromotionsIndex() {
 
       <section
         aria-label="Promotion filters"
-        className="rounded-xl border border-line bg-paper-pure p-5 shadow-xs sm:p-6"
+        className="rounded-xl border border-line bg-paper-pure p-4 shadow-xs sm:p-6"
       >
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.09em] text-graphite/80 uppercase">
               Filters
@@ -324,13 +317,13 @@ export default function PromotionsIndex() {
             </h2>
           </div>
           {hasFilters && (
-            <Action variant="ghost" size="sm" onClick={clearFilters}>
+            <Action variant="ghost" size="sm" onClick={clearFilters} className="self-start sm:self-auto">
               Reset filters
             </Action>
           )}
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           <SelectField
             name="promotion-kind"
             label="Type"
@@ -416,7 +409,7 @@ export default function PromotionsIndex() {
         promotions.error === undefined &&
         items.length > 0 && (
           <section aria-label="Promotion list" className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[12px] text-graphite" aria-live="polite">
                 Showing {firstRow}–{lastRow} of {pagination?.total ?? items.length}
               </p>
@@ -427,8 +420,9 @@ export default function PromotionsIndex() {
               )}
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-line bg-paper-pure shadow-xs">
-              <table className="w-full min-w-[1080px] text-left text-[13px]">
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-line bg-paper-pure shadow-xs lg:block">
+              <table className="w-full min-w-[980px] text-left text-[13px]">
                 <thead className="border-b border-line bg-canvas/40">
                   <tr>
                     <Column>Promotion</Column>
@@ -454,6 +448,21 @@ export default function PromotionsIndex() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Card List */}
+            <div className="space-y-3 lg:hidden">
+              {items.map((promotion) => (
+                <PromotionMobileCard
+                  key={promotion.id}
+                  promotion={promotion}
+                  busy={saving}
+                  onEdit={() => openEditor(promotion)}
+                  onUsage={() => setUsageOf(promotion)}
+                  onToggle={() => toggle(promotion)}
+                  onArchive={() => void archive(promotion)}
+                />
+              ))}
             </div>
 
             <Pagination
@@ -484,6 +493,131 @@ export default function PromotionsIndex() {
     </div>
   )
 }
+
+/* ---------- Mobile Card ---------- */
+
+function PromotionMobileCard({
+  promotion,
+  busy,
+  onEdit,
+  onUsage,
+  onToggle,
+  onArchive,
+}: {
+  promotion: Promotion
+  busy: boolean
+  onEdit: () => void
+  onUsage: () => void
+  onToggle: () => void
+  onArchive: () => void
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-paper-pure p-4 shadow-xs space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[14px] font-semibold text-ink break-words">
+              {promotion.name}
+            </p>
+            {promotion.code !== null && (
+              <span className="rounded-md border border-line bg-bone px-1.5 py-0.5 font-mono text-[10.5px] text-graphite">
+                {promotion.code}
+              </span>
+            )}
+          </div>
+          {promotion.description !== null && (
+            <p className="mt-1 text-[12px] leading-relaxed text-graphite">
+              {promotion.description}
+            </p>
+          )}
+        </div>
+        <PromotionStatus promotion={promotion} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 rounded-lg bg-canvas/40 p-3 text-[12px]">
+        <div>
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-graphite/70">
+            Type
+          </p>
+          <div className="mt-1">
+            <AdminBadge
+              variant={promotion.kind === 'COUPON' ? 'info' : 'neutral'}
+              size="sm"
+              dot={false}
+            >
+              {promotion.kind === 'COUPON' ? (
+                <TicketPercent size={12} strokeWidth={1.8} aria-hidden />
+              ) : (
+                <BadgePercent size={12} strokeWidth={1.8} aria-hidden />
+              )}
+              {KIND_LABEL[promotion.kind]}
+            </AdminBadge>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-graphite/70">
+            Discount
+          </p>
+          <p className="mt-1 font-mono font-semibold text-ink">
+            {discountLabel(promotion)}
+          </p>
+          {promotion.minSubtotal !== '0.00' && (
+            <p className="text-[11px] text-graphite">
+              Min. {formatMoney(promotion.minSubtotal)}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-graphite/70">
+            Schedule
+          </p>
+          <p className="mt-1 text-ink">{scheduleLabel(promotion)}</p>
+          {promotion.priority > 0 && (
+            <p className="text-[11px] text-graphite">Priority {promotion.priority}</p>
+          )}
+        </div>
+
+        <div>
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-graphite/70">
+            Usage
+          </p>
+          <p className="mt-1 text-graphite">{usageLabel(promotion)}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-1 border-t border-line-soft pt-2">
+        <RowAction label="Edit" onClick={onEdit}>
+          <Pencil size={15} strokeWidth={1.8} aria-hidden />
+        </RowAction>
+        <RowAction label="Usage" onClick={onUsage}>
+          <ReceiptText size={15} strokeWidth={1.8} aria-hidden />
+        </RowAction>
+        {promotion.archivedAt === null && (
+          <>
+            <RowAction
+              label={promotion.isActive ? 'Pause' : 'Activate'}
+              onClick={onToggle}
+              disabled={busy}
+            >
+              {promotion.isActive ? (
+                <Pause size={15} strokeWidth={1.8} aria-hidden />
+              ) : (
+                <Play size={15} strokeWidth={1.8} aria-hidden />
+              )}
+            </RowAction>
+            <RowAction label="Archive" onClick={onArchive} disabled={busy} danger>
+              <Archive size={15} strokeWidth={1.8} aria-hidden />
+            </RowAction>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Table Helpers ---------- */
 
 function Column({
   children,
@@ -635,7 +769,11 @@ function PromotionRow({
           </RowAction>
           {promotion.archivedAt === null && (
             <>
-              <RowAction label={promotion.isActive ? 'Pause' : 'Activate'} onClick={onToggle} disabled={busy}>
+              <RowAction
+                label={promotion.isActive ? 'Pause' : 'Activate'}
+                onClick={onToggle}
+                disabled={busy}
+              >
                 {promotion.isActive ? (
                   <Pause size={15} strokeWidth={1.8} aria-hidden />
                 ) : (
@@ -667,12 +805,12 @@ function Pagination({
   return (
     <nav
       aria-label="Promotion pagination"
-      className="flex flex-col gap-4 rounded-xl border border-line bg-paper-pure px-5 py-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-xl border border-line bg-paper-pure px-4 py-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-5"
     >
       <p className="text-[12.5px] text-graphite" aria-live="polite">
         Page {page} of {last}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 sm:justify-end">
         <Action
           variant="outline"
           size="sm"
@@ -707,13 +845,12 @@ function PromotionsSkeleton() {
       {Array.from({ length: 5 }, (_, index) => (
         <div
           key={index}
-          className="flex items-center gap-4 border-b border-line-soft px-5 py-4 last:border-b-0"
+          className="flex flex-wrap items-center gap-4 border-b border-line-soft px-5 py-4 last:border-b-0"
         >
-          <div className="h-4 w-44 animate-pulse bg-line-soft" />
+          <div className="h-4 w-40 animate-pulse bg-line-soft" />
           <div className="h-4 w-20 animate-pulse bg-line-soft" />
-          <div className="h-4 w-28 animate-pulse bg-line-soft" />
-          <div className="ml-auto h-4 w-24 animate-pulse bg-line-soft" />
-          <div className="h-4 w-16 animate-pulse bg-line-soft" />
+          <div className="h-4 w-24 animate-pulse bg-line-soft" />
+          <div className="ml-auto h-4 w-20 animate-pulse bg-line-soft" />
         </div>
       ))}
     </div>
@@ -756,13 +893,13 @@ function PromotionFormModal({
     <Modal
       title={promotion ? 'Edit promotion' : 'New promotion'}
       onClose={onCancel}
-      className="w-[min(52rem,calc(100vw-1.5rem))]"
+      className="w-[min(52rem,calc(100vw-1rem))] max-h-[90vh] overflow-y-auto"
     >
       <form onSubmit={submit} className="space-y-5">
         {formError !== undefined && <FormError message={formError} />}
         {error !== undefined && <FormError message={toUserMessage(error)} />}
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <TextField
             name="promotion-name"
             label="Name"
@@ -899,11 +1036,11 @@ function PromotionFormModal({
           Active when saved
         </label>
 
-        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
-          <Action type="button" variant="ghost" size="sm" onClick={onCancel}>
+        <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+          <Action type="button" variant="ghost" size="sm" onClick={onCancel} className="w-full sm:w-auto justify-center">
             Cancel
           </Action>
-          <Action type="submit" size="sm" disabled={saving}>
+          <Action type="submit" size="sm" disabled={saving} className="w-full sm:w-auto justify-center">
             {saving ? 'Saving…' : 'Save promotion'}
           </Action>
         </div>
@@ -929,7 +1066,7 @@ function PromotionUsageModal({
     <Modal
       title={`Usage · ${promotion.name}`}
       onClose={onClose}
-      className="w-[min(46rem,calc(100vw-1.5rem))]"
+      className="w-[min(46rem,calc(100vw-1rem))] max-h-[90vh] overflow-y-auto"
     >
       {usages.isLoading && (
         <p className="text-[13px] text-graphite">Loading usage history…</p>
@@ -948,7 +1085,7 @@ function PromotionUsageModal({
       {usages.data !== undefined && usages.data.items.length > 0 && (
         <div className="space-y-4">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-[13px]">
+            <table className="w-full min-w-[480px] text-left text-[13px]">
               <thead className="border-b border-line">
                 <tr>
                   <th scope="col" className="py-2.5 pr-4 text-[11.5px] font-semibold tracking-wider text-graphite uppercase">
@@ -971,7 +1108,7 @@ function PromotionUsageModal({
                     <td className="py-3 pr-4 font-mono text-[12px] text-ink">
                       {item.orderNumber}
                     </td>
-                    <td className="px-4 py-3 text-graphite">{item.user.email}</td>
+                    <td className="px-4 py-3 text-graphite break-all">{item.user.email}</td>
                     <td className="px-4 py-3 text-graphite">
                       {formatPromotionDate(item.createdAt) ?? '—'}
                     </td>

@@ -4,6 +4,7 @@ import { RouteFallback } from '@/app/RouteFallback'
 import { Action } from '@/components/ui/Action'
 import { AuthLink, AuthShell } from '@/components/auth/AuthShell'
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton'
+import { ResendVerificationPanel } from '@/components/auth/ResendVerificationPanel'
 import { FormError, TextField } from '@/components/account/Field'
 import { useAuth } from '@/features/auth/useAuth'
 import { safeReturnTo } from '@/features/auth/returnTo'
@@ -26,7 +27,15 @@ const validate = ({ email, password }: Values): Errors => {
 }
 
 export default function Login() {
-  const { login, isLoginPending, loginError, isAuthenticated, isInitializing, user } = useAuth()
+  const {
+    login,
+    isLoginPending,
+    loginError,
+    loginErrorCode,
+    isAuthenticated,
+    isInitializing,
+    user,
+  } = useAuth()
   const [searchParams] = useSearchParams()
   const returnTo = safeReturnTo(searchParams.get('from'), user?.role)
 
@@ -100,6 +109,19 @@ export default function Login() {
           </div>
 
           {loginError !== null && <FormError message={loginError} />}
+
+          {loginErrorCode === 'EMAIL_NOT_VERIFIED' && (
+            <div className="border border-line bg-bone px-4 py-4 space-y-3">
+              <p className="text-[13px] leading-relaxed text-graphite">
+                Need a new verification link for{' '}
+                <span className="font-medium text-ink">{values.email.trim()}</span>?
+              </p>
+              <ResendVerificationPanel
+                initialEmail={values.email.trim()}
+                buttonLabel="Resend verification email"
+              />
+            </div>
+          )}
 
           <Action type="submit" size="lg" className="w-full" disabled={isLoginPending}>
             {isLoginPending ? 'Signing in…' : 'Sign in'}

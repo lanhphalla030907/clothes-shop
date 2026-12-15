@@ -53,7 +53,7 @@ export function QrCodePaymentForm({
                   setConfirmed(false)
                 }
               }}
-              className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-2.5 text-sm font-semibold text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+              className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-2.5 text-base font-semibold text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900 md:text-sm"
             >
               <option value="">Select QR provider…</option>
               <option value="ABA">ABA Merchant</option>
@@ -152,7 +152,7 @@ export function QrCodePaymentForm({
               onChange={(event) => setReference(event.target.value)}
               maxLength={100}
               placeholder="Reference shown in ABA Merchant"
-              className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+              className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900 md:text-sm"
             />
             <p className="mt-1 text-[11px] text-gray-500">
               Enter it only if ABA Merchant displays one. LOMOR never invents a

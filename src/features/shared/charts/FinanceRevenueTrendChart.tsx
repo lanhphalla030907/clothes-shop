@@ -2,8 +2,8 @@ import { useId, useMemo, useState } from 'react'
 import {
   Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -31,23 +31,24 @@ type MetricKey =
 interface MetricConfig {
   key: MetricKey
   label: string
+  shortLabel: string
   color: string
   dash?: string
-  /** Cost and profit only exist when the API has a cost snapshot. */
   defaultVisible: boolean
 }
 
-/** Same six metrics, labels and API fields as the original trend chart. */
 const METRICS: readonly MetricConfig[] = [
   {
     key: 'grossSales',
     label: 'Gross product sales',
+    shortLabel: 'Gross Sales',
     color: CHART_COLORS.grossSales,
     defaultVisible: true,
   },
   {
     key: 'productDiscounts',
     label: 'Product discounts',
+    shortLabel: 'Discounts',
     color: CHART_COLORS.productDiscounts,
     dash: '5 3',
     defaultVisible: true,
@@ -55,12 +56,14 @@ const METRICS: readonly MetricConfig[] = [
   {
     key: 'netProductRevenue',
     label: 'Net product revenue',
+    shortLabel: 'Net Revenue',
     color: CHART_COLORS.netProductRevenue,
     defaultVisible: true,
   },
   {
     key: 'shippingRevenue',
     label: 'Shipping revenue',
+    shortLabel: 'Shipping',
     color: CHART_COLORS.shippingRevenue,
     dash: '7 3',
     defaultVisible: true,
@@ -68,6 +71,7 @@ const METRICS: readonly MetricConfig[] = [
   {
     key: 'cogs',
     label: 'COGS',
+    shortLabel: 'COGS',
     color: CHART_COLORS.cogs,
     dash: '2 3',
     defaultVisible: false,
@@ -75,6 +79,7 @@ const METRICS: readonly MetricConfig[] = [
   {
     key: 'grossProfit',
     label: 'Known-cost gross profit',
+    shortLabel: 'Gross Profit',
     color: CHART_COLORS.grossProfit,
     defaultVisible: false,
   },
@@ -103,14 +108,6 @@ const toFiniteMoney = (value: string | null): number | null => {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/**
- * Revenue trend for the finance dashboard.
- *
- * Reporting periods come from the API already bucketed in `Asia/Phnom_Penh`.
- * They are formatted as calendar strings without constructing a local `Date`,
- * so no UTC/host-timezone shift can move a day. Every series is read from its
- * original finance field; no metric is calculated or invented in the browser.
- */
 export function RevenueTrendChart({
   buckets,
   currency,
@@ -118,9 +115,12 @@ export function RevenueTrendChart({
   height = 340,
   className = '',
 }: FinanceRevenueTrendChartProps) {
-  const gradientId = `revenue-trend-${useId().replace(/:/g, '')}`
+  const gradientId = `rev-trend-${useId().replace(/:/g, '')}`
   const [hidden, setHidden] = useState<Set<MetricKey>>(
-    () => new Set(METRICS.filter((metric) => !metric.defaultVisible).map((metric) => metric.key)),
+    () =>
+      new Set(
+        METRICS.filter((metric) => !metric.defaultVisible).map((metric) => metric.key),
+      ),
   )
 
   const chartData = useMemo<ChartDatum[]>(
@@ -147,9 +147,11 @@ export function RevenueTrendChart({
 
   if (buckets.length === 0) {
     return (
-      <p className="border border-line bg-bone px-4 py-6 text-[13px] text-graphite">
-        No periods in this reporting window.
-      </p>
+      <div className="flex h-[280px] items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/60">
+        <p className="text-sm font-medium text-gray-500">
+          No periods in this reporting window.
+        </p>
+      </div>
     )
   }
 
@@ -179,9 +181,10 @@ export function RevenueTrendChart({
   }
 
   return (
-    <div className={`space-y-3 ${className}`}>
+    <div className={`space-y-4 ${className}`}>
+      {/* Interactive Pill Toggles */}
       <div
-        className="flex flex-wrap gap-x-4 gap-y-2"
+        className="flex flex-wrap items-center gap-2"
         role="group"
         aria-label="Revenue trend series"
       >
@@ -193,88 +196,112 @@ export function RevenueTrendChart({
               type="button"
               aria-pressed={!isHidden}
               onClick={() => toggleMetric(metric.key)}
-              className={`inline-flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-[11px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
                 isHidden
-                  ? 'text-ash hover:text-graphite'
-                  : 'text-graphite hover:text-ink'
+                  ? 'border-gray-200 bg-white text-gray-400 hover:border-gray-300 hover:text-gray-600'
+                  : 'border-gray-900 bg-gray-900 text-white shadow-xs'
               }`}
             >
-              <LineSwatch metric={metric} muted={isHidden} />
+              <span
+                className="size-2 rounded-full"
+                style={{
+                  backgroundColor: isHidden ? '#D1D5DB' : metric.color,
+                }}
+              />
               <span className={isHidden ? 'line-through' : ''}>
-                {metric.label}
+                {metric.shortLabel}
               </span>
             </button>
           )
         })}
       </div>
 
+      {/* Main Chart */}
       <div
         role="img"
         aria-label={`${granularityLabel(granularity)} revenue trend in ${currency}. ${renderableMetrics.length} series displayed.`}
+        className="relative pt-1"
       >
         <ResponsiveContainer width="100%" height={height}>
-          <LineChart
+          <ComposedChart
             data={chartData}
-            margin={{ top: 8, right: 6, bottom: 0, left: 0 }}
+            margin={{ top: 12, right: 8, bottom: 0, left: 0 }}
           >
             <defs>
               {primaryMetric && (
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={primaryMetric.color} stopOpacity={0.22} />
-                  <stop offset="60%" stopColor={primaryMetric.color} stopOpacity={0.08} />
-                  <stop offset="100%" stopColor={primaryMetric.color} stopOpacity={0.01} />
+                  <stop
+                    offset="0%"
+                    stopColor={primaryMetric.color}
+                    stopOpacity={0.3}
+                  />
+                  <stop
+                    offset="60%"
+                    stopColor={primaryMetric.color}
+                    stopOpacity={0.08}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={primaryMetric.color}
+                    stopOpacity={0.0}
+                  />
                 </linearGradient>
               )}
             </defs>
 
             <CartesianGrid
               vertical={false}
-              stroke="var(--color-line-soft)"
+              stroke="#E5E7EB"
               strokeWidth={1}
-              strokeDasharray="2 4"
+              strokeDasharray="3 4"
             />
 
             <XAxis
               dataKey="label"
               tick={{
-                fill: 'var(--color-ash)',
-                fontSize: 10,
+                fill: '#6B7280',
+                fontSize: 11,
+                fontWeight: 500,
                 fontFamily: 'var(--font-sans)',
               }}
               tickLine={false}
               axisLine={false}
-              tickMargin={10}
-              minTickGap={24}
+              tickMargin={12}
+              minTickGap={28}
               interval="preserveStartEnd"
             />
 
             <YAxis
               tick={{
-                fill: 'var(--color-ash)',
-                fontSize: 10,
+                fill: '#6B7280',
+                fontSize: 11,
+                fontWeight: 500,
                 fontFamily: 'var(--font-sans)',
               }}
-              tickFormatter={(value) => formatCompactMoney(Number(value), currency)}
-              tickCount={4}
+              tickFormatter={(value) =>
+                formatCompactMoney(Number(value), currency)
+              }
+              tickCount={5}
               tickLine={false}
               axisLine={false}
               tickMargin={10}
-              width={52}
+              width={56}
               domain={[min, max]}
-              padding={min < 0 ? { bottom: 8 } : { top: 8 }}
+              padding={min < 0 ? { bottom: 10 } : { top: 10 }}
             />
 
             <Tooltip
               content={<RevenueTooltip metrics={renderableMetrics} />}
               cursor={{
-                stroke: 'var(--color-graphite)',
-                strokeOpacity: 0.35,
+                stroke: '#9CA3AF',
+                strokeOpacity: 0.5,
                 strokeWidth: 1,
-                strokeDasharray: '3 4',
+                strokeDasharray: '3 3',
               }}
               wrapperStyle={{ outline: 'none' }}
             />
 
+            {/* Primary metric gradient area underlay */}
             {primaryMetric && (
               <Area
                 type="monotone"
@@ -288,34 +315,39 @@ export function RevenueTrendChart({
               />
             )}
 
-            {renderableMetrics.map((metric) => (
-              <Line
-                key={metric.key}
-                type="monotone"
-                dataKey={metric.key}
-                name={metric.label}
-                stroke={metric.color}
-                strokeWidth={metric.key === PRIMARY_METRIC ? 2 : 1.6}
-                strokeDasharray={metric.dash}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                dot={false}
-                activeDot={{
-                  r: 4,
-                  fill: metric.color,
-                  stroke: 'var(--color-paper-pure)',
-                  strokeWidth: 2,
-                }}
-                connectNulls={false}
-                isAnimationActive
-                animationDuration={350}
-                animationEasing="ease-out"
-              />
-            ))}
-          </LineChart>
+            {/* Lines for all renderable metrics */}
+            {renderableMetrics.map((metric) => {
+              const isPrimary = metric.key === primaryMetric?.key
+              return (
+                <Line
+                  key={metric.key}
+                  type="monotone"
+                  dataKey={metric.key}
+                  name={metric.label}
+                  stroke={metric.color}
+                  strokeWidth={isPrimary ? 2.5 : 1.8}
+                  strokeDasharray={metric.dash}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  dot={false}
+                  activeDot={{
+                    r: isPrimary ? 5 : 4,
+                    fill: metric.color,
+                    stroke: '#FFFFFF',
+                    strokeWidth: 2.5,
+                  }}
+                  connectNulls={false}
+                  isAnimationActive
+                  animationDuration={350}
+                  animationEasing="ease-out"
+                />
+              )
+            })}
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
 
+      {/* Accessible Table */}
       <div className="sr-only">
         <table>
           <caption>{`Revenue trend table in ${currency}`}</caption>
@@ -354,23 +386,33 @@ export function RevenueTrendChart({
   )
 }
 
-function LineSwatch({ metric, muted }: { metric: MetricConfig; muted: boolean }) {
+/* ---------- Swatch ---------- */
+
+function LineSwatch({
+  metric,
+  muted,
+}: {
+  metric: MetricConfig
+  muted: boolean
+}) {
   return (
-    <svg width="18" height="4" aria-hidden className="shrink-0">
+    <svg width="14" height="4" aria-hidden className="shrink-0">
       <line
         x1="0"
         y1="2"
-        x2="18"
+        x2="14"
         y2="2"
-        stroke={metric.color}
-        strokeWidth="2"
+        stroke={muted ? '#9CA3AF' : metric.color}
+        strokeWidth="2.5"
         strokeLinecap="round"
         strokeDasharray={metric.dash}
-        opacity={muted ? 0.35 : 1}
+        opacity={muted ? 0.4 : 1}
       />
     </svg>
   )
 }
+
+/* ---------- Custom Modern Tooltip ---------- */
 
 interface RevenueTooltipProps {
   active?: boolean
@@ -386,23 +428,27 @@ function RevenueTooltip({ active, payload, metrics }: RevenueTooltipProps) {
     typeof datum.orderCount === 'number' ? datum.orderCount : undefined
 
   return (
-    <div className="w-[240px] rounded-xl border border-line bg-paper-pure/95 p-3 shadow-[var(--shadow-raised)] backdrop-blur-sm">
-      <p className="text-[11px] font-medium text-graphite">{datum.fullLabel}</p>
-      <dl className="mt-2 space-y-1.5">
+    <div className="min-w-[250px] rounded-xl border border-gray-100 bg-white/95 p-4 shadow-xl backdrop-blur-md">
+      <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-gray-500">
+        {datum.fullLabel}
+      </p>
+
+      <dl className="space-y-2">
         {metrics.map((metric) => {
           const formatted = datum[`${metric.key}Formatted`] as string
+          const isUnknown = formatted === 'Unknown'
           return (
             <div
               key={metric.key}
-              className="flex items-start justify-between gap-3 text-[11.5px]"
+              className="flex items-center justify-between gap-4 text-xs"
             >
-              <dt className="flex min-w-0 items-center gap-1.5 text-graphite">
-                <LineSwatch metric={metric} muted={formatted === 'Unknown'} />
-                <span className="leading-tight">{metric.label}</span>
+              <dt className="flex min-w-0 items-center gap-2 font-medium text-gray-600">
+                <LineSwatch metric={metric} muted={isUnknown} />
+                <span className="truncate">{metric.label}</span>
               </dt>
               <dd
-                className={`shrink-0 text-right font-mono tabular-nums ${
-                  formatted === 'Unknown' ? 'text-ash' : 'text-ink'
+                className={`shrink-0 font-mono font-bold tabular-nums ${
+                  isUnknown ? 'text-gray-400' : 'text-gray-900'
                 }`}
               >
                 {formatted}
@@ -411,10 +457,14 @@ function RevenueTooltip({ active, payload, metrics }: RevenueTooltipProps) {
           )
         })}
       </dl>
+
       {orderCount !== undefined && (
-        <p className="mt-2 border-t border-line-soft pt-2 text-[10.5px] text-ash">
-          {formatCount(orderCount)} {orderCount === 1 ? 'order' : 'orders'}
-        </p>
+        <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-2.5 text-[11px] font-medium text-gray-400">
+          <span>Orders</span>
+          <span className="font-mono font-bold text-gray-900">
+            {formatCount(orderCount)}
+          </span>
+        </div>
       )}
     </div>
   )

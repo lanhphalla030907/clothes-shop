@@ -31,14 +31,6 @@ import { displayName, useAuth } from '@/features/auth/useAuth'
 import { toUserMessage } from '@/lib/api/errors'
 import type { StockAlertsResponse } from '@/types/api'
 
-/**
- * The product-focused dashboard.
- *
- * This is the store dashboard's catalogue content, moved intact from `/admin`:
- * the same product/category queries, the same recently updated list, the same
- * best sellers and the same shortcuts. The store overview at `/admin` is the new
- * home for sales, orders and cash.
- */
 export default function ProductOverview() {
   const { user } = useAuth()
   const products = useAdminProducts({})
@@ -67,7 +59,7 @@ export default function ProductOverview() {
     .slice(0, 5)
 
   return (
-    <div className="space-y-8">
+    <div className="w-full max-w-full space-y-6 overflow-x-hidden pb-6 sm:space-y-8 sm:pb-8">
       <AdminPageHeader
         eyebrow="Catalogue"
         title="Product Overview"
@@ -75,11 +67,21 @@ export default function ProductOverview() {
           displayName(user) || 'an administrator'
         }. Catalogue records, gallery media, variants, options and stock are managed here; customers are managed on the Customers page. Delivery staff accounts are managed on the Delivery staff page.`}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Action to="/admin" variant="outline" size="sm">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <Action
+              to="/admin"
+              variant="outline"
+              size="sm"
+              className="w-full justify-center sm:w-auto"
+            >
               Store overview
             </Action>
-            <Action to="/admin/products/new" size="sm" withArrow>
+            <Action
+              to="/admin/products/new"
+              size="sm"
+              withArrow
+              className="w-full justify-center sm:w-auto"
+            >
               New product
             </Action>
           </div>
@@ -96,7 +98,7 @@ export default function ProductOverview() {
             }}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <AdminStatCard
               label="Total Products"
               value={list.length}
@@ -136,7 +138,7 @@ export default function ProductOverview() {
         )}
       </section>
 
-      <section aria-label="Inventory summary">
+      <section aria-label="Inventory summary" className="w-full overflow-x-auto">
         {stock.error !== undefined ? (
           <ErrorState
             message={toUserMessage(stock.error)}
@@ -150,15 +152,15 @@ export default function ProductOverview() {
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <AdminCard className="lg:col-span-2">
+      <div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
+        <AdminCard className="min-w-0 lg:col-span-2">
           <AdminCardHeader
             title="Recently updated"
             description="The five products edited most recently."
             action={
               <Link
                 to="/admin/products"
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-graphite transition-colors hover:text-ink"
+                className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-graphite transition-colors hover:text-ink sm:text-[12.5px]"
               >
                 <span>View catalogue</span>
                 <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden />
@@ -167,20 +169,20 @@ export default function ProductOverview() {
           />
 
           {products.isLoading ? (
-            <div className="space-y-3 p-5 sm:p-6">
+            <div className="space-y-3 p-3.5 sm:p-6">
               {Array.from({ length: 4 }, (_, index) => (
                 <Skeleton key={index} className="h-9 w-full rounded-md" />
               ))}
             </div>
           ) : products.error !== undefined ? (
-            <div className="p-5 sm:p-6">
+            <div className="p-3.5 sm:p-6">
               <ErrorState
                 message={toUserMessage(products.error)}
                 onRetry={products.refetch}
               />
             </div>
           ) : recent.length === 0 ? (
-            <div className="p-5 sm:p-6">
+            <div className="p-3.5 sm:p-6">
               <EmptyState
                 align="left"
                 eyebrow="No products"
@@ -199,10 +201,10 @@ export default function ProductOverview() {
                 <li key={product.id}>
                   <Link
                     to={`/admin/products/${product.id}`}
-                    className="group flex flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-bone/50 sm:flex-row sm:items-center sm:gap-3 sm:px-6"
+                    className="group flex flex-col justify-between gap-2 px-3.5 py-3 transition-colors hover:bg-bone/50 sm:flex-row sm:items-center sm:gap-3 sm:px-5 sm:py-3.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13.5px] font-semibold text-ink group-hover:text-ink">
+                      <p className="truncate text-[13px] font-semibold text-ink group-hover:text-ink sm:text-[13.5px]">
                         {product.name}
                       </p>
                       <p className="mt-0.5 truncate font-mono text-[11px] text-graphite">
@@ -210,11 +212,11 @@ export default function ProductOverview() {
                       </p>
                     </div>
 
-                    <div className="mt-1 flex shrink-0 items-center justify-between gap-3 sm:mt-0 sm:w-auto sm:justify-end">
+                    <div className="mt-0.5 flex shrink-0 items-center justify-between gap-3 sm:mt-0 sm:w-auto sm:justify-end">
                       <ProductStatusBadge status={product.status} />
                       <Money
                         amount={product.basePrice}
-                        className="text-[13px] font-semibold"
+                        className="text-[12.5px] font-semibold sm:text-[13px]"
                       />
                     </div>
                   </Link>
@@ -224,31 +226,31 @@ export default function ProductOverview() {
           )}
         </AdminCard>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-5 sm:space-y-6">
           <AdminCard>
-            <div className="flex items-center gap-2 border-b border-line px-5 py-4">
+            <div className="flex items-center gap-2 border-b border-line px-3.5 py-3.5 sm:px-5 sm:py-4">
               <div className="grid size-7 place-items-center rounded-md bg-amber-50 text-amber-600">
                 <Trophy size={15} strokeWidth={1.8} aria-hidden />
               </div>
-              <h2 className="text-[14.5px] font-semibold text-ink">
+              <h2 className="text-[14px] font-semibold text-ink sm:text-[14.5px]">
                 Best Sellers
               </h2>
             </div>
             {bestSellers.isLoading ? (
-              <div className="space-y-2 p-4">
+              <div className="space-y-2 p-3.5 sm:p-4">
                 {Array.from({ length: 4 }, (_, i) => (
                   <Skeleton key={i} className="h-10 w-full rounded-md" />
                 ))}
               </div>
             ) : bestSellers.error ? (
-              <div className="p-4">
+              <div className="p-3.5 sm:p-4">
                 <ErrorState
                   message={toUserMessage(bestSellers.error)}
                   onRetry={bestSellers.refetch}
                 />
               </div>
             ) : (bestSellers.data?.length ?? 0) === 0 ? (
-              <div className="p-4">
+              <div className="p-3.5 sm:p-4">
                 <EmptyState
                   align="left"
                   title="No sales yet"
@@ -260,7 +262,7 @@ export default function ProductOverview() {
                 {bestSellers.data!.slice(0, 6).map((item) => (
                   <li
                     key={item.productId}
-                    className="flex items-center gap-3 px-4 py-3 sm:px-5"
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 sm:gap-3 sm:px-5 sm:py-3"
                   >
                     <span className="grid size-6 shrink-0 place-items-center rounded-md bg-bone font-mono text-[11px] font-semibold text-graphite">
                       {item.rank}
@@ -269,14 +271,14 @@ export default function ProductOverview() {
                       <img
                         src={item.image}
                         alt=""
-                        className="size-9 shrink-0 rounded-md bg-bone object-cover"
+                        className="size-8 shrink-0 rounded-md bg-bone object-cover sm:size-9"
                       />
                     ) : (
-                      <div className="size-9 shrink-0 rounded-md bg-bone" />
+                      <div className="size-8 shrink-0 rounded-md bg-bone sm:size-9" />
                     )}
-                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 sm:flex-row sm:items-center sm:gap-3">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-medium text-ink">
+                        <p className="truncate text-[12.5px] font-medium text-ink sm:text-[13px]">
                           {item.name}
                         </p>
                         <p className="text-[11px] text-graphite">
@@ -295,75 +297,75 @@ export default function ProductOverview() {
           </AdminCard>
 
           <AdminCard>
-            <div className="border-b border-line px-5 py-3.5">
-              <h2 className="text-[14px] font-semibold text-ink">
+            <div className="border-b border-line px-3.5 py-3 sm:px-5 sm:py-3.5">
+              <h2 className="text-[13.5px] font-semibold text-ink sm:text-[14px]">
                 Quick Shortcuts
               </h2>
             </div>
-            <div className="space-y-0.5 p-2">
+            <div className="space-y-0.5 p-1.5 sm:p-2">
               <Link
                 to="/admin/products"
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-ink transition-colors hover:bg-bone"
+                className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-bone sm:gap-3 sm:px-3 sm:text-[13px]"
               >
                 <Package
                   size={15}
                   strokeWidth={1.8}
                   aria-hidden
-                  className="text-graphite"
+                  className="shrink-0 text-graphite"
                 />
-                <span className="flex-1">Manage Products</span>
+                <span className="flex-1 truncate">Manage Products</span>
                 <ArrowUpRight
                   size={13}
                   strokeWidth={1.8}
                   aria-hidden
-                  className="text-ash"
+                  className="shrink-0 text-ash"
                 />
               </Link>
               <Link
                 to="/admin/categories"
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-ink transition-colors hover:bg-bone"
+                className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-bone sm:gap-3 sm:px-3 sm:text-[13px]"
               >
                 <FolderTree
                   size={15}
                   strokeWidth={1.8}
                   aria-hidden
-                  className="text-graphite"
+                  className="shrink-0 text-graphite"
                 />
-                <span className="flex-1">Category Hierarchy</span>
+                <span className="flex-1 truncate">Category Hierarchy</span>
                 <ArrowUpRight
                   size={13}
                   strokeWidth={1.8}
                   aria-hidden
-                  className="text-ash"
+                  className="shrink-0 text-ash"
                 />
               </Link>
               <Link
                 to="/admin/customers"
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-ink transition-colors hover:bg-bone"
+                className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[12.5px] font-medium text-ink transition-colors hover:bg-bone sm:gap-3 sm:px-3 sm:text-[13px]"
               >
                 <Users
                   size={15}
                   strokeWidth={1.8}
                   aria-hidden
-                  className="text-graphite"
+                  className="shrink-0 text-graphite"
                 />
-                <span className="flex-1">Customers Directory</span>
+                <span className="flex-1 truncate">Customers Directory</span>
                 <ArrowUpRight
                   size={13}
                   strokeWidth={1.8}
                   aria-hidden
-                  className="text-ash"
+                  className="shrink-0 text-ash"
                 />
               </Link>
             </div>
           </AdminCard>
 
-          <div className="rounded-xl border border-line-soft bg-paper-pure p-5 shadow-2xs">
+          <div className="rounded-xl border border-line-soft bg-paper-pure p-4 shadow-2xs sm:p-5">
             <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-graphite uppercase">
-              <Sparkles size={13} className="text-amber-500" />
+              <Sparkles size={13} className="text-amber-500 shrink-0" />
               <span>Studio Architecture</span>
             </div>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-graphite">
+            <p className="mt-2 text-[12px] leading-relaxed text-graphite sm:text-[12.5px]">
               Products, categories, images, variants, options and stock are
               managed here. Customers and delivery staff accounts are accessible
               via dedicated sections.
@@ -372,7 +374,7 @@ export default function ProductOverview() {
         </div>
       </div>
 
-      <section aria-label="Inventory stock table">
+      <section aria-label="Inventory stock table" className="w-full min-w-0">
         <InventoryStockTable />
       </section>
     </div>

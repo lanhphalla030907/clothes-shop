@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { Action } from '@/components/ui/Action'
 import { AuthLink, AuthShell } from '@/components/auth/AuthShell'
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton'
+import { ResendVerificationPanel } from '@/components/auth/ResendVerificationPanel'
 import { FormError, TextField } from '@/components/account/Field'
 import { registerUser, registerErrorMessage } from '@/features/auth/api'
 import { useAuth } from '@/features/auth/useAuth'
@@ -46,7 +47,6 @@ const validate = ({ firstName, lastName, email, password, confirmPassword }: Val
 }
 
 export default function Register() {
-  const navigate = useNavigate()
   const { showFeedback } = useFeedback()
   const { isAuthenticated } = useAuth()
 
@@ -60,6 +60,7 @@ export default function Register() {
   const [errors, setErrors] = useState<Errors>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [isPending, setIsPending] = useState(false)
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
 
   const update = (field: keyof Values) => (value: string) => {
     setValues((current) => ({ ...current, [field]: value }))
@@ -87,18 +88,19 @@ export default function Register() {
     setServerError(null)
 
     try {
-      await registerUser({
+      const normalizedEmail = values.email.trim()
+      const created = await registerUser({
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
-        email: values.email.trim(),
+        email: normalizedEmail,
         password: values.password,
       })
       showFeedback({
         type: 'success',
-        title: 'Account created',
-        message: 'Your account is ready. Sign in to continue.',
+        title: 'Check your inbox',
+        message: 'We sent a verification link to your email.',
       })
-      navigate('/login', { replace: true })
+      setRegisteredEmail(created.email ?? normalizedEmail)
     } catch (error) {
       setServerError(registerErrorMessage(error))
     } finally {
@@ -107,6 +109,42 @@ export default function Register() {
   }
 
   if (isAuthenticated) return <Navigate to="/account" replace />
+
+  if (registeredEmail !== null) {
+    return (
+      <AuthShell
+        eyebrow="Verify email"
+        title="Check your inbox"
+        description="Confirm your email address before signing in."
+        footer={
+          <>
+            Already verified? <AuthLink to="/login">Sign in</AuthLink>
+          </>
+        }
+      >
+        <div className="space-y-5">
+          <div role="status" className="border border-line bg-bone px-5 py-5">
+            <p className="text-[14.5px] leading-relaxed text-ink">
+              We sent a verification link to <span className="font-medium">{registeredEmail}</span>.
+            </p>
+            <p className="mt-2 text-[13px] leading-relaxed text-graphite">
+              Open the link in that email within 24 hours to activate your account, then sign in.
+            </p>
+          </div>
+
+          <ResendVerificationPanel
+            initialEmail={registeredEmail}
+            initialCooldownSeconds={60}
+            buttonLabel="Resend verification email"
+          />
+
+          <Action to="/login" size="lg" className="w-full">
+            Go to sign in
+          </Action>
+        </div>
+      </AuthShell>
+    )
+  }
 
   return (
     <AuthShell

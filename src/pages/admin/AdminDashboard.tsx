@@ -37,6 +37,7 @@ import {
 } from '@/features/adminDashboard/reporting'
 import { toUserMessage } from '@/lib/api/errors'
 import type { StockAlertsResponse } from '@/types/api'
+
 export default function AdminDashboard() {
   const filters = useDashboardFilters()
   const granularity = granularityForRange(filters.range)
@@ -56,9 +57,6 @@ export default function AdminDashboard() {
     [filters.range.from, filters.range.to],
   )
 
-  // The payment breakdown is collected revenue, not the accrual overview: it is
-  // dated by the cash event and classifies POS money separately from online
-  // ABA PayWay. The overview keeps its existing accrual calculations.
   const collected = useAsyncResource(
     (signal) =>
       fetchFinanceCollectedRevenue(
@@ -90,8 +88,6 @@ export default function AdminDashboard() {
     [createdFrom, createdTo],
   )
 
-  // Recent orders are the latest overall, not the latest inside the period: the
-  // operator wants to see what just happened even when reviewing last month.
   const recentOrders = useAsyncResource(
     (signal) => fetchRecentOrders(7, signal),
     [],
@@ -120,7 +116,6 @@ export default function AdminDashboard() {
       ...trendSeries.map((series) => series.currency),
     ]),
   ).sort((a, b) => {
-    // Prefer the store's primary currency, then keep the rest deterministic.
     if (a === 'USD') return -1
     if (b === 'USD') return 1
     return a.localeCompare(b)
@@ -189,70 +184,102 @@ export default function AdminDashboard() {
         productsLoading={products.isLoading}
       />
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <AdminCard className="xl:col-span-2">
-          <AdminCardHeader
-            title="Sales & orders trend"
-            description={`Net revenue and order count for ${formatReportingRange(filters.range)}.`}
-            action={
-              availableCurrencies.length > 1 ? (
-                <div
-                  className="flex flex-wrap gap-1.5"
-                  role="group"
-                  aria-label="Trend currency"
-                >
-                  {availableCurrencies.map((currency) => (
-                    <button
-                      key={currency}
-                      type="button"
-                      aria-pressed={currency === chartCurrency}
-                      onClick={() => filters.setCurrency(currency)}
-                      className={`min-h-8 rounded-lg border px-2.5 font-mono text-[11.5px] font-semibold transition-colors ${
-                        currency === chartCurrency
-                          ? 'border-ink bg-ink text-paper'
-                          : 'border-line bg-paper-pure text-ink hover:border-ink'
-                      }`}
-                    >
-                      {currency}
-                    </button>
-                  ))}
+      {/* Sales Trend + Best Sellers (Left) | Payment Breakdown (Right) */}
+      <div className="grid gap-6 xl:grid-cols-3 items-start">
+        <div className="xl:col-span-2 space-y-6 min-w-0">
+          <AdminCard>
+            <AdminCardHeader
+              title="Sales & orders trend"
+              description={`Net revenue and order count for ${formatReportingRange(filters.range)}.`}
+              action={
+                availableCurrencies.length > 1 ? (
+                  <div
+                    className="flex flex-wrap gap-1.5"
+                    role="group"
+                    aria-label="Trend currency"
+                  >
+                    {availableCurrencies.map((currency) => (
+                      <button
+                        key={currency}
+                        type="button"
+                        aria-pressed={currency === chartCurrency}
+                        onClick={() => filters.setCurrency(currency)}
+                        className={`min-h-8 rounded-lg border px-2.5 font-mono text-[11.5px] font-semibold transition-colors ${
+                          currency === chartCurrency
+                            ? 'border-ink bg-ink text-paper'
+                            : 'border-line bg-paper-pure text-ink hover:border-ink'
+                        }`}
+                      >
+                        {currency}
+                      </button>
+                    ))}
+                  </div>
+                ) : undefined
+              }
+            />
+            <div className="p-5 sm:p-6">
+              {trend.isLoading ? (
+                <div className="space-y-3" role="status" aria-busy="true">
+                  <span className="sr-only">Loading sales and orders trend</span>
+                  <Skeleton className="h-48 w-full rounded-lg" />
+                  <Skeleton className="h-48 w-full rounded-lg" />
                 </div>
-              ) : undefined
-            }
-          />
-          <div className="p-5 sm:p-6">
-            {trend.isLoading ? (
-              <div className="space-y-3" role="status" aria-busy="true">
-                <span className="sr-only">Loading sales and orders trend</span>
-                <Skeleton className="h-48 w-full rounded-lg" />
-                <Skeleton className="h-48 w-full rounded-lg" />
+              ) : trend.error !== undefined ? (
+                <ErrorState
+                  message={toUserMessage(trend.error)}
+                  onRetry={trend.refetch}
+                />
+              ) : activeSeries === undefined ||
+                activeSeries.buckets.length === 0 ? (
+                <EmptyState
+                  align="left"
+                  eyebrow="No trend"
+                  title="No sales in this reporting window"
+                  description="Choose a wider period, or wait for the first delivered order in this range."
+                />
+              ) : (
+                <SalesOrdersTrendChart
+                  buckets={activeSeries.buckets}
+                  currency={activeSeries.currency}
+                  granularity={trend.data!.granularity}
+                  range={trend.data!.range}
+                  timezone={trend.data!.timezone}
+                />
+              )}
+            </div>
+          </AdminCard>
+
+          <AdminCard>
+            <AdminCardHeader
+              title="Best-selling products"
+              description="All-time units sold and revenue."
+              action={
+                <Link
+                  to="/admin/products/overview"
+                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-graphite transition-colors hover:text-ink"
+                >
+                  <span>Products</span>
+                  <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden />
+                </Link>
+              }
+            />
+            {bestSellers.error !== undefined ? (
+              <div className="p-5">
+                <ErrorState
+                  message={toUserMessage(bestSellers.error)}
+                  onRetry={bestSellers.refetch}
+                />
               </div>
-            ) : trend.error !== undefined ? (
-              <ErrorState
-                message={toUserMessage(trend.error)}
-                onRetry={trend.refetch}
-              />
-            ) : activeSeries === undefined ||
-              activeSeries.buckets.length === 0 ? (
-              <EmptyState
-                align="left"
-                eyebrow="No trend"
-                title="No sales in this reporting window"
-                description="Choose a wider period, or wait for the first delivered order in this range."
-              />
             ) : (
-              <SalesOrdersTrendChart
-                buckets={activeSeries.buckets}
-                currency={activeSeries.currency}
-                granularity={trend.data!.granularity}
-                range={trend.data!.range}
-                timezone={trend.data!.timezone}
+              <BestSellersPanel
+                items={bestSellers.data}
+                isLoading={bestSellers.isLoading}
               />
             )}
-          </div>
-        </AdminCard>
+          </AdminCard>
+        </div>
 
-        <AdminCard>
+        <AdminCard className="xl:self-start">
           <AdminCardHeader
             title="Payment collection breakdown"
             description="Money collected by the online shop and the physical store POS."
@@ -310,7 +337,7 @@ export default function AdminDashboard() {
       </AdminCard>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <AdminCard className="xl:col-span-2">
+        <AdminCard className="xl:col-span-3">
           <AdminCardHeader
             title="Recent orders"
             description="The latest orders across every status."
@@ -339,107 +366,78 @@ export default function AdminDashboard() {
           )}
         </AdminCard>
 
-        <AdminCard>
+        {/* <AdminCard>
           <AdminCardHeader
-            title="Best-selling products"
-            description="All-time units sold and revenue."
+            title="Inventory stock"
+            description="Variants that need attention, based on available stock."
             action={
               <Link
                 to="/admin/products/overview"
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-graphite transition-colors hover:text-ink"
+                className="inline-flex min-h-9 items-center rounded-lg border border-line bg-paper px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-ink"
               >
-                <span>Products</span>
-                <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden />
+                View Inventory
               </Link>
             }
           />
-          {bestSellers.error !== undefined ? (
-            <div className="p-5">
-              <ErrorState
-                message={toUserMessage(bestSellers.error)}
-                onRetry={bestSellers.refetch}
-              />
-            </div>
-          ) : (
-            <BestSellersPanel
-              items={bestSellers.data}
-              isLoading={bestSellers.isLoading}
-            />
-          )}
-        </AdminCard>
-      </div>
-
-      <AdminCard>
-        <AdminCardHeader
-          title="Inventory stock"
-          description="Variants that need attention, based on available stock."
-          action={
-            <Link
-              to="/admin/products/overview"
-              className="inline-flex min-h-9 items-center rounded-lg border border-line bg-paper px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-ink"
-            >
-              View Inventory
-            </Link>
-          }
-        />
-        <div className="p-5 sm:p-6">
-          {stock.error !== undefined ? (
-            <ErrorState message={toUserMessage(stock.error)} onRetry={stock.refetch} />
-          ) : (
-            <>
-              <InventorySummary summary={stock.data?.summary} loading={stock.isLoading} />
-              {stock.data !== undefined &&
-                stock.data.summary.lowStock + stock.data.summary.outOfStock > 0 && (
-                  <div className="mt-6">
-                    <h2 className="text-[12px] font-semibold tracking-wider text-graphite uppercase">
-                      Urgent alerts
-                    </h2>
-                    <ul className="mt-2 space-y-2">
-                      {stock.data.items.slice(0, 3).map((item) => (
-                        <li
-                          key={item.variantId}
-                          className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-line bg-bone"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[13px] font-medium text-ink truncate">
-                              {item.productName}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-graphite font-mono">
-                              {item.sku}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-[12px] tabular-nums text-ink">
-                              {item.available}
-                            </span>
-                            <AdminBadge
-                              variant={
-                                item.status === 'IN_STOCK'
-                                  ? 'success'
+          <div className="p-5 sm:p-6">
+            {stock.error !== undefined ? (
+              <ErrorState message={toUserMessage(stock.error)} onRetry={stock.refetch} />
+            ) : (
+              <>
+                <InventorySummary summary={stock.data?.summary} loading={stock.isLoading} />
+                {stock.data !== undefined &&
+                  stock.data.summary.lowStock + stock.data.summary.outOfStock > 0 && (
+                    <div className="mt-6">
+                      <h2 className="text-[12px] font-semibold tracking-wider text-graphite uppercase">
+                        Urgent alerts
+                      </h2>
+                      <ul className="mt-2 space-y-2">
+                        {stock.data.items.slice(0, 3).map((item) => (
+                          <li
+                            key={item.variantId}
+                            className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-line bg-bone"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[13px] font-medium text-ink truncate">
+                                {item.productName}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-graphite font-mono">
+                                {item.sku}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[12px] tabular-nums text-ink">
+                                {item.available}
+                              </span>
+                              <AdminBadge
+                                variant={
+                                  item.status === 'IN_STOCK'
+                                    ? 'success'
+                                    : item.status === 'LOW_STOCK'
+                                      ? 'warning'
+                                      : 'danger'
+                                }
+                              >
+                                {item.status === 'IN_STOCK'
+                                  ? 'In stock'
                                   : item.status === 'LOW_STOCK'
-                                    ? 'warning'
-                                    : 'danger'
-                              }
-                            >
-                              {item.status === 'IN_STOCK'
-                                ? 'In stock'
-                                : item.status === 'LOW_STOCK'
-                                  ? 'Low stock'
-                                  : 'Out of stock'}
-                            </AdminBadge>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-2 text-[11px] text-ash">
-                      Available = stock on hand − reserved for unpaid checkouts.
-                    </p>
-                  </div>
-                )}
-            </>
-          )}
-        </div>
-      </AdminCard>
+                                    ? 'Low stock'
+                                    : 'Out of stock'}
+                              </AdminBadge>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-2 text-[11px] text-ash">
+                        Available = stock on hand − reserved for unpaid checkouts.
+                      </p>
+                    </div>
+                  )}
+              </>
+            )}
+          </div>
+        </AdminCard> */}
+      </div>
 
       <AdminCard>
         <AdminCardHeader

@@ -87,7 +87,7 @@ export function ProductFilterToolbar({
             placeholder="Search piece, color, cut..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="w-full border border-line bg-paper py-2.5 pl-9 pr-8 text-[13px] text-ink placeholder:text-graphite/50 transition-colors focus:border-ink focus:outline-none"
+            className="w-full border border-line bg-paper py-2.5 pl-9 pr-8 text-base text-ink placeholder:text-graphite/50 transition-colors focus:border-ink focus:outline-none md:text-[13px]"
           />
           {searchInput && (
             <button
@@ -135,7 +135,7 @@ export function ProductFilterToolbar({
               id="products-sort-select"
               value={sortBy}
               onChange={(e) => onSortChange(e.target.value as PublicProductSortOption)}
-              className="h-10 cursor-pointer appearance-none border border-line bg-paper pl-8 pr-8 text-[12px] font-semibold tracking-[0.04em] text-ink uppercase transition-colors hover:border-ink focus:border-ink focus:outline-none"
+              className="h-10 cursor-pointer appearance-none border border-line bg-paper pl-8 pr-8 text-base font-semibold tracking-[0.04em] text-ink uppercase transition-colors hover:border-ink focus:border-ink focus:outline-none md:text-[12px]"
             >
               {Object.entries(SORT_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>

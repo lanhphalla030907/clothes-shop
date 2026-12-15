@@ -11,6 +11,8 @@ export interface AuthContextValue {
   isLoginPending: boolean
   /** A customer-facing sentence for the last failed sign-in, or `null`. */
   loginError: string | null
+  /** Machine-readable backend error code for the last failed sign-in, or `null`. */
+  loginErrorCode?: string | null
   /** Resolves `true` only once the user is established, not merely accepted. */
   login: (email: string, password: string) => Promise<boolean>
   /** Authenticates via a Google Identity Services ID token. */

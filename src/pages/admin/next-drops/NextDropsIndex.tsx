@@ -165,13 +165,17 @@ export default function NextDropsIndex() {
   const lastRow = total
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <AdminPageHeader
         eyebrow="Commerce"
         title="Next drops"
         description="Schedule upcoming releases. Only one drop can be published at a time; publishing another unpublishes the current one."
         action={
-          <Action size="sm" onClick={() => setEditing(null)}>
+          <Action
+            size="sm"
+            onClick={() => setEditing(null)}
+            className="w-full sm:w-auto justify-center"
+          >
             <Plus size={15} strokeWidth={1.8} aria-hidden />
             New next drop
           </Action>
@@ -208,37 +212,46 @@ export default function NextDropsIndex() {
         drops.error === undefined &&
         items.length > 0 && (
           <section aria-label="Next drop list" className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.09em] text-graphite/80 uppercase">
-                  Filter
-                </p>
-                <h2 className="mt-1 text-[15px] font-semibold text-ink">Refine drops</h2>
+            <div className="rounded-xl border border-line bg-paper-pure p-4 shadow-xs sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.09em] text-graphite/80 uppercase">
+                    Filter
+                  </p>
+                  <h2 className="mt-1 text-[15px] font-semibold text-ink">
+                    Refine drops
+                  </h2>
+                </div>
+                {status !== '' && (
+                  <Action
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setStatus('')}
+                    className="self-start sm:self-auto"
+                  >
+                    Reset filter
+                  </Action>
+                )}
               </div>
-              {status !== '' && (
-                <Action variant="ghost" size="sm" onClick={() => setStatus('')}>
-                  Reset filter
-                </Action>
-              )}
+
+              <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                <SelectField
+                  name="next-drop-status"
+                  label="Status"
+                  value={status}
+                  onChange={(event) => {
+                    setStatus(event.target.value)
+                    setPage(1)
+                  }}
+                >
+                  <option value="">Any status</option>
+                  <option value="published">Published</option>
+                  <option value="unpublished">Unpublished</option>
+                </SelectField>
+              </div>
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <SelectField
-                name="next-drop-status"
-                label="Status"
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value)
-                  setPage(1)
-                }}
-              >
-                <option value="">Any status</option>
-                <option value="published">Published</option>
-                <option value="unpublished">Unpublished</option>
-              </SelectField>
-            </div>
-
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[12px] text-graphite" aria-live="polite">
                 Showing {firstRow}–{lastRow} of {total}
               </p>
@@ -249,8 +262,9 @@ export default function NextDropsIndex() {
               )}
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-line bg-paper-pure shadow-xs">
-              <table className="w-full min-w-[960px] text-left text-[13px]">
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-line bg-paper-pure shadow-xs lg:block">
+              <table className="w-full min-w-[880px] text-left text-[13px]">
                 <thead className="border-b border-line bg-canvas/40">
                   <tr>
                     <Column>Drop</Column>
@@ -276,6 +290,20 @@ export default function NextDropsIndex() {
               </table>
             </div>
 
+            {/* Mobile Cards */}
+            <div className="space-y-3 lg:hidden">
+              {items.map((drop) => (
+                <DropMobileCard
+                  key={drop.id}
+                  drop={drop}
+                  busy={saving}
+                  onEdit={() => setEditing(drop)}
+                  onToggle={() => toggle(drop)}
+                  onDelete={() => void remove(drop)}
+                />
+              ))}
+            </div>
+
             <NextDropPagination
               page={page}
               totalPages={1}
@@ -297,6 +325,98 @@ export default function NextDropsIndex() {
     </div>
   )
 }
+
+/* ---------- Mobile Card ---------- */
+
+function DropMobileCard({
+  drop,
+  busy,
+  onEdit,
+  onToggle,
+  onDelete,
+}: {
+  drop: NextDrop
+  busy: boolean
+  onEdit: () => void
+  onToggle: () => void
+  onDelete: () => void
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-paper-pure p-4 shadow-xs space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[14px] font-semibold text-ink break-words">
+              {drop.title}
+            </p>
+            {drop.buttonText !== null && (
+              <span className="rounded-md border border-line bg-bone px-1.5 py-0.5 font-mono text-[10.5px] text-graphite">
+                "{drop.buttonText}"
+              </span>
+            )}
+          </div>
+          {drop.buttonUrl && (
+            <p className="mt-1 text-[11.5px] leading-relaxed text-graphite break-all">
+              {drop.buttonUrl}
+            </p>
+          )}
+        </div>
+        <DropStatus drop={drop} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 rounded-lg bg-canvas/40 p-3 text-[12px]">
+        <div>
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-graphite/70">
+            Launches at
+          </p>
+          <p className="mt-1 font-mono font-medium text-ink">
+            {formatLaunchAt(drop.launchAt)}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-graphite/70">
+            Collection
+          </p>
+          <p className="mt-1 text-ink truncate">
+            {drop.collection?.title ?? (drop.collectionId !== null ? drop.collectionId : '—')}
+          </p>
+        </div>
+
+        <div className="col-span-2">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-graphite/70">
+            Promotion
+          </p>
+          <p className="mt-1 text-ink truncate">
+            {drop.promotion?.code ?? (drop.promotionId !== null ? drop.promotionId : '—')}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-1 border-t border-line-soft pt-2">
+        <RowAction label="Edit" onClick={onEdit} disabled={busy}>
+          <Pencil size={15} strokeWidth={1.8} aria-hidden />
+        </RowAction>
+        <RowAction
+          label={drop.isPublished ? 'Unpublish' : 'Publish'}
+          onClick={onToggle}
+          disabled={busy}
+        >
+          {drop.isPublished ? (
+            <Pause size={15} strokeWidth={1.8} aria-hidden />
+          ) : (
+            <Play size={15} strokeWidth={1.8} aria-hidden />
+          )}
+        </RowAction>
+        <RowAction label="Delete" onClick={onDelete} disabled={busy} danger>
+          <Trash2 size={15} strokeWidth={1.8} aria-hidden />
+        </RowAction>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Table Helpers ---------- */
 
 function Column({
   children,
@@ -447,12 +567,12 @@ function NextDropPagination({
   return (
     <nav
       aria-label="Next drop pagination"
-      className="flex flex-col gap-4 rounded-xl border border-line bg-paper-pure px-5 py-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-xl border border-line bg-paper-pure px-4 py-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-5"
     >
       <p className="text-[12.5px] text-graphite" aria-live="polite">
         Page {page} of {last}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 sm:justify-end">
         <Action
           variant="outline"
           size="sm"
@@ -487,13 +607,12 @@ function NextDropsSkeleton() {
       {Array.from({ length: 5 }, (_, index) => (
         <div
           key={index}
-          className="flex items-center gap-4 border-b border-line-soft px-5 py-4 last:border-b-0"
+          className="flex flex-wrap items-center gap-4 border-b border-line-soft px-5 py-4 last:border-b-0"
         >
           <div className="h-4 w-40 animate-pulse bg-line-soft" />
           <div className="h-4 w-32 animate-pulse bg-line-soft" />
-          <div className="h-4 w-28 animate-pulse bg-line-soft" />
-          <div className="ml-auto h-4 w-24 animate-pulse bg-line-soft" />
-          <div className="h-4 w-20 animate-pulse bg-line-soft" />
+          <div className="h-4 w-24 animate-pulse bg-line-soft" />
+          <div className="ml-auto h-4 w-20 animate-pulse bg-line-soft" />
         </div>
       ))}
     </div>
@@ -518,7 +637,7 @@ function ButtonPreview({
 
   return (
     <div className="rounded-lg border border-line bg-paper-pure p-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <span className="text-[11px] font-semibold tracking-[0.08em] uppercase text-graphite/70">
           Button preview
         </span>
@@ -526,13 +645,13 @@ function ButtonPreview({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-md border border-line bg-bone px-3 py-2 text-[14px] font-medium text-ink hover:bg-bone/80 transition-colors"
+          className="inline-flex w-fit items-center gap-2 rounded-md border border-line bg-bone px-3 py-2 text-[14px] font-medium text-ink hover:bg-bone/80 transition-colors"
         >
           {iconByUrl(url)}
           {label}
         </a>
       </div>
-      <p className="mt-2 text-[12px] font-mono text-graphite truncate">{url}</p>
+      <p className="mt-2 text-[12px] font-mono text-graphite break-all">{url}</p>
     </div>
   )
 }
@@ -682,7 +801,10 @@ function NextDropFormModal({
       launchAt: values.launchAt === '' ? undefined : values.launchAt,
       collectionId: values.collectionId === '' ? null : values.collectionId,
       promotionId: values.promotionId === '' ? null : values.promotionId,
-      buttonText: values.buttonText === null || values.buttonText === '' ? null : values.buttonText.trim(),
+      buttonText:
+        values.buttonText === null || values.buttonText === ''
+          ? null
+          : values.buttonText.trim(),
       buttonUrl,
       isPublished: values.isPublished,
     }
@@ -717,13 +839,13 @@ function NextDropFormModal({
     <Modal
       title={drop ? 'Edit next drop' : 'New next drop'}
       onClose={onCancel}
-      className="w-[min(56rem,calc(100vw-1.5rem))]"
+      className="w-[min(56rem,calc(100vw-1rem))] max-h-[90vh] overflow-y-auto"
     >
       <form onSubmit={submit} className="space-y-5">
         {formError !== undefined && <FormError message={formError} />}
         {error !== undefined && <FormError message={toUserMessage(error)} />}
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <TextField
             name="next-drop-title"
             label="Title"
@@ -745,7 +867,9 @@ function NextDropFormModal({
             label="Button destination"
             required
             value={values.destinationType}
-            onChange={(event) => handleDestinationChange(event.target.value as DestinationType)}
+            onChange={(event) =>
+              handleDestinationChange(event.target.value as DestinationType)
+            }
             hint="Where the button takes shoppers when tapped."
           >
             {DESTINATION_OPTIONS.map((option) => (
@@ -760,7 +884,11 @@ function NextDropFormModal({
               name="next-drop-dest-collection"
               label="Collection"
               required
-              error={collections.error !== undefined ? 'Failed to load collections.' : undefined}
+              error={
+                collections.error !== undefined
+                  ? 'Failed to load collections.'
+                  : undefined
+              }
               value={resolvedDestCollectionId ?? ''}
               onChange={(event) => handleCollectionChange(event.target.value)}
             >
@@ -788,14 +916,16 @@ function NextDropFormModal({
               name="next-drop-dest-product"
               label="Product"
               required
-              error={products.error !== undefined ? 'Failed to load products.' : undefined}
+              error={
+                products.error !== undefined
+                  ? 'Failed to load products.'
+                  : undefined
+              }
               value={resolvedDestProductId ?? ''}
               onChange={(event) => handleProductChange(event.target.value)}
             >
               <option value="">Select a product</option>
-              {products.isLoading && (
-                <option disabled>Loading products…</option>
-              )}
+              {products.isLoading && <option disabled>Loading products…</option>}
               {!products.isLoading &&
                 products.error === undefined &&
                 products.data?.length === 0 && (
@@ -826,9 +956,15 @@ function NextDropFormModal({
           <SelectField
             name="next-drop-collection"
             label="Featured collection (optional)"
-            error={collections.error !== undefined ? 'Failed to load collections.' : undefined}
+            error={
+              collections.error !== undefined
+                ? 'Failed to load collections.'
+                : undefined
+            }
             value={values.collectionId ?? ''}
-            onChange={(event) => set('collectionId', event.target.value === '' ? null : event.target.value)}
+            onChange={(event) =>
+              set('collectionId', event.target.value === '' ? null : event.target.value)
+            }
           >
             <option value="">None</option>
             {collections.isLoading && (
@@ -851,14 +987,18 @@ function NextDropFormModal({
           <SelectField
             name="next-drop-promotion"
             label="Featured promotion (optional)"
-            error={promotions.error !== undefined ? 'Failed to load promotions.' : undefined}
+            error={
+              promotions.error !== undefined
+                ? 'Failed to load promotions.'
+                : undefined
+            }
             value={values.promotionId ?? ''}
-            onChange={(event) => set('promotionId', event.target.value === '' ? null : event.target.value)}
+            onChange={(event) =>
+              set('promotionId', event.target.value === '' ? null : event.target.value)
+            }
           >
             <option value="">None</option>
-            {promotions.isLoading && (
-              <option disabled>Loading promotions…</option>
-            )}
+            {promotions.isLoading && <option disabled>Loading promotions…</option>}
             {!promotions.isLoading &&
               promotions.error === undefined &&
               selectablePromotions.length === 0 && (
@@ -883,7 +1023,11 @@ function NextDropFormModal({
         </div>
 
         <ButtonPreview
-          label={values.buttonText === null || values.buttonText === '' ? 'Get Access' : values.buttonText}
+          label={
+            values.buttonText === null || values.buttonText === ''
+              ? 'Get Access'
+              : values.buttonText
+          }
           url={buttonUrl}
         />
 
@@ -903,11 +1047,22 @@ function NextDropFormModal({
           </p>
         )}
 
-        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
-          <Action type="button" variant="ghost" size="sm" onClick={onCancel}>
+        <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+          <Action
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onCancel}
+            className="w-full sm:w-auto justify-center"
+          >
             Cancel
           </Action>
-          <Action type="submit" size="sm" disabled={saving}>
+          <Action
+            type="submit"
+            size="sm"
+            disabled={saving}
+            className="w-full sm:w-auto justify-center"
+          >
             {saving ? 'Saving…' : drop ? 'Save changes' : 'Create drop'}
           </Action>
         </div>

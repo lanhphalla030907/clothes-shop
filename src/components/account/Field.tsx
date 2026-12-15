@@ -20,7 +20,7 @@ import type {
  */
 
 const controlClasses = (invalid: boolean): string =>
-  `w-full border bg-paper-pure px-3.5 text-[15px] text-ink placeholder:text-ash transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+  `w-full border bg-paper-pure px-3.5 text-base text-ink placeholder:text-ash transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 md:text-[15px] ${
     invalid
       ? 'border-signal focus-visible:border-signal focus-visible:ring-signal/30'
       : 'border-line hover:border-graphite/60 focus-visible:border-ink focus-visible:ring-ink/15'

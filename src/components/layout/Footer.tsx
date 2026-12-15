@@ -40,7 +40,7 @@ export function Footer() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email address"
-                  className="w-full border border-line bg-canvas px-4 py-3 text-[13px] text-ink placeholder:text-graphite/50 focus:border-ink focus:outline-none transition-colors"
+                  className="w-full border border-line bg-canvas px-4 py-3 text-base text-ink placeholder:text-graphite/50 focus:border-ink focus:outline-none transition-colors md:text-[13px]"
                 />
                 <button 
                   type="submit" 

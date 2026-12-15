@@ -14,7 +14,7 @@ import { ApiError } from './errors'
 export const REFRESH_LOCK_NAME = 'lomor-auth-refresh'
 const CHANNEL_NAME = 'lomor-auth-refresh-status'
 
-export type RefreshStatus = 'pending' | 'success' | 'failure' | 'terminal'
+export type RefreshStatus = 'pending' | 'success' | 'failure' | 'terminal' | 'login' | 'logout'
 
 /** Deliberately credential-free: no access, refresh or CSRF value is included. */
 export interface RefreshStatusMessage {

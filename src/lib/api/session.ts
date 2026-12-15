@@ -1,19 +1,20 @@
 /**
  * The only file in the frontend that touches the access token.
  *
- * The HttpOnly refresh cookie is never readable here. An expired token is kept
- * until a refresh has been attempted: a stale local clock must not end a live
- * server session.
+ * The access token, its expiry timestamp, and its monotonic generation are held
+ * strictly in memory and are never written to Web Storage or IndexedDB.
+ * The HttpOnly refresh cookie is never readable here; an expired in-memory
+ * token is kept until a refresh has been attempted so a stale local clock does
+ * not end a live server session.
  */
 
-/** Versioned so a future format change cannot misread an older payload. */
-const STORAGE_KEY = 'ctrl.session.v1'
+const LEGACY_STORAGE_KEY = 'ctrl.session.v1'
 const CSRF_COOKIE = 'lomor_csrf'
 
-interface StoredSession {
+interface InMemorySession {
   accessToken: string
   expiresAt: string | null
-  /** Incremented whenever this store receives a new access token. */
+  /** Incremented whenever this store receives a new access token or clears an active one. */
   generation: number
 }
 
@@ -33,6 +34,21 @@ const unauthorizedListeners = new Set<UnauthorizedListener>()
 const DURATION = /^(\d{1,9})(s|m|h|d)$/
 const UNIT_MS: Record<string, number> = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 
+let currentSession: InMemorySession | null = null
+let currentGeneration = 0
+
+const purgeLegacyPersistedSession = (): void => {
+  try {
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY)
+    }
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+purgeLegacyPersistedSession()
+
 const normalizeExpiresIn = (expiresIn: string | number): string =>
   typeof expiresIn === 'string' ? expiresIn : `${expiresIn}s`
 
@@ -45,70 +61,41 @@ const expiryFrom = (expiresIn: string | number): string | null => {
   return new Date(Date.now() + amount * (UNIT_MS[unit] ?? 0)).toISOString()
 }
 
-const readStored = (): StoredSession | null => {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const parsed: unknown = JSON.parse(raw)
-    if (typeof parsed !== 'object' || parsed === null) return null
-    const candidate = parsed as Partial<StoredSession>
-    if (typeof candidate.accessToken !== 'string' || candidate.accessToken.length === 0) return null
-    return {
-      accessToken: candidate.accessToken,
-      expiresAt: typeof candidate.expiresAt === 'string' ? candidate.expiresAt : null,
-      generation:
-        typeof candidate.generation === 'number' &&
-        Number.isSafeInteger(candidate.generation) &&
-        candidate.generation >= 0
-          ? candidate.generation
-          : 0,
-    }
-  } catch {
-    return null
-  }
-}
+/** Current in-memory token and its generation from a single atomic read. */
+export const readSessionSnapshot = (): SessionSnapshot => ({
+  accessToken: currentSession?.accessToken ?? null,
+  generation: currentGeneration,
+})
 
-const writeStored = (session: StoredSession): void => {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-  } catch {
-    /* storage unavailable */
-  }
-}
+/** Monotonic marker for the current session state; used to reject stale 401s. */
+export const readTokenGeneration = (): number => currentGeneration
 
-/** Stored token and its generation from a single read of the session store. */
-export const readSessionSnapshot = (): SessionSnapshot => {
-  const stored = readStored()
-  return {
-    accessToken: stored?.accessToken ?? null,
-    generation: stored?.generation ?? 0,
-  }
-}
+/** In-memory token, even if locally expired; never cleared as a read side effect. */
+export const readAccessToken = (): string | null => currentSession?.accessToken ?? null
 
-/** Monotonic marker for the current token; used to reject stale 401s. */
-export const readTokenGeneration = (): number => readStored()?.generation ?? 0
-
-/** Stored token, even if locally expired; never deleted as a side effect. */
-export const readAccessToken = (): string | null => readStored()?.accessToken ?? null
-
-/** Whether a stored token has not obviously expired locally. */
+/** Whether the in-memory token exists and has not obviously expired locally. */
 export const hasUsableAccessToken = (): boolean => {
-  const session = readStored()
-  if (session === null) return false
-  return session.expiresAt === null || Date.parse(session.expiresAt) > Date.now()
+  if (currentSession === null) return false
+  return currentSession.expiresAt === null || Date.parse(currentSession.expiresAt) > Date.now()
 }
 
 export const writeAccessToken = (accessToken: string, expiresIn: string | number): void => {
-  const generation = (readStored()?.generation ?? 0) + 1
-  writeStored({ accessToken, expiresAt: expiryFrom(expiresIn), generation })
+  if (accessToken.length === 0) return
+  currentGeneration += 1
+  currentSession = {
+    accessToken,
+    expiresAt: expiryFrom(expiresIn),
+    generation: currentGeneration,
+  }
+  purgeLegacyPersistedSession()
 }
 
 export const clearAccessToken = (): void => {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    /* nothing to clear */
+  if (currentSession !== null) {
+    currentGeneration += 1
+    currentSession = null
   }
+  purgeLegacyPersistedSession()
 }
 
 /** Reads the double-submit CSRF cookie only at the moment it is needed. */

@@ -67,13 +67,16 @@ function VariantCostEditor({
   const showValidation = costPrice.trim().length > 0 && !valid;
 
   return (
-    <details>
+    <details className="mt-1">
       <summary className="cursor-pointer text-[11px] font-medium text-ink underline underline-offset-4">
         {variant.costPrice === undefined || variant.costPrice === null
           ? "Purchase cost: Unknown"
           : `Purchase cost: ${variant.costPrice} ${variant.costCurrency ?? ""}`}
       </summary>
-      <div className="mt-2 grid min-w-56 gap-2" aria-label={`Purchase cost editor for ${variant.id}`}>
+      <div
+        className="mt-2 grid w-full min-w-0 gap-2 sm:min-w-56"
+        aria-label={`Purchase cost editor for ${variant.id}`}
+      >
         <label className="grid gap-1 text-[11px] font-medium text-graphite">
           Purchase cost
           <input
@@ -87,7 +90,7 @@ function VariantCostEditor({
               mutation.reset();
             }}
             placeholder="0.00"
-            className="min-h-9 border border-line bg-paper px-2 font-mono text-[12px] text-ink"
+            className="min-h-9 w-full rounded-md border border-line bg-paper px-2 font-mono text-[12px] text-ink"
           />
         </label>
         <label className="grid gap-1 text-[11px] font-medium text-graphite">
@@ -99,7 +102,7 @@ function VariantCostEditor({
               setCostCurrency(event.target.value);
               mutation.reset();
             }}
-            className="min-h-9 border border-line bg-paper px-2 font-mono text-[12px] uppercase text-ink"
+            className="min-h-9 w-full rounded-md border border-line bg-paper px-2 font-mono text-[12px] uppercase text-ink"
           >
             {COST_CURRENCIES.map((currency) => (
               <option key={currency} value={currency}>
@@ -113,7 +116,9 @@ function VariantCostEditor({
             Enter a positive amount with up to 2 decimals and select a currency.
           </p>
         )}
-        {mutation.error !== undefined && <FormError message={toUserMessage(mutation.error)} />}
+        {mutation.error !== undefined && (
+          <FormError message={toUserMessage(mutation.error)} />
+        )}
         <Action
           size="sm"
           disabled={!valid || mutation.isPending}
@@ -121,6 +126,7 @@ function VariantCostEditor({
             if (!valid || mutation.isPending) return;
             void mutation.run({ costPrice: normalizedPrice, costCurrency });
           }}
+          className="w-full justify-center sm:w-auto"
         >
           {mutation.isPending ? "Saving purchase cost" : "Save purchase cost"}
         </Action>
@@ -470,16 +476,18 @@ export function ProductVariantsSection({ product }: { product: Product }) {
 
     const targetIds =
       bulkCostMode === "all"
-        ? preview.variants
-            .flatMap((variant) => (variant.id === undefined ? [] : [variant.id]))
+        ? preview.variants.flatMap((variant) =>
+            variant.id === undefined ? [] : [variant.id],
+          )
         : selectedVariantIds.filter((id) => variantsById.has(id));
 
     setBulkCostPreview(
       targetIds.map((variantId) => {
         const variant = variantsById.get(variantId);
-        const stored = configurationData === undefined
-          ? undefined
-          : configurationData.variants.find((v) => v.id === variantId);
+        const stored =
+          configurationData === undefined
+            ? undefined
+            : configurationData.variants.find((v) => v.id === variantId);
         return {
           variantId,
           label: variant?.label ?? variantId,
@@ -556,22 +564,22 @@ export function ProductVariantsSection({ product }: { product: Product }) {
     );
 
   return (
-    <Panel>
+    <Panel className="min-w-0 overflow-hidden">
       <PanelHeader
         title="Options & variants"
         hint="Define product options, generate combinations, then review each sellable SKU."
       />
 
       {configuration.isLoading && (
-        <div className="space-y-3 p-5" role="status" aria-busy="true">
+        <div className="space-y-3 p-3.5 sm:p-5" role="status" aria-busy="true">
           <span className="sr-only">Loading product options</span>
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full rounded-lg" />
+          <Skeleton className="h-16 w-full rounded-lg" />
         </div>
       )}
 
       {!configuration.isLoading && configuration.error !== undefined && (
-        <div className="p-5">
+        <div className="p-3.5 sm:p-5">
           <ErrorState
             message={toUserMessage(configuration.error)}
             onRetry={configuration.refetch}
@@ -580,10 +588,10 @@ export function ProductVariantsSection({ product }: { product: Product }) {
       )}
 
       {!configuration.isLoading && configuration.data !== undefined && (
-        <div className="space-y-6 p-5 sm:p-6">
+        <div className="space-y-5 p-3.5 sm:space-y-6 sm:p-6">
           <section aria-labelledby={`option-definitions-${product.id}`}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
                 <h3
                   id={`option-definitions-${product.id}`}
                   className="text-[13px] font-semibold text-ink"
@@ -601,6 +609,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                 onClick={() =>
                   updateOptions((current) => [...current, blankOption()])
                 }
+                className="w-full shrink-0 justify-center sm:w-auto"
               >
                 <Plus size={14} aria-hidden />
                 Add option
@@ -622,7 +631,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
               {options.map((option, optionIndex) => (
                 <fieldset
                   key={option.id ?? `new-option-${optionIndex}`}
-                  className="grid gap-4 border border-line bg-bone/40 p-4 sm:grid-cols-[minmax(12rem,0.7fr)_minmax(0,1.3fr)]"
+                  className="grid min-w-0 gap-3 rounded-xl border border-line bg-bone/40 p-3.5 sm:grid-cols-[minmax(11rem,0.7fr)_minmax(0,1.3fr)] sm:gap-4 sm:p-4"
                 >
                   <legend className="sr-only">Option {optionIndex + 1}</legend>
                   <div className="flex items-start gap-2">
@@ -641,7 +650,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         }
                         maxLength={50}
                         placeholder="e.g. Color"
-                        className="mt-1 min-h-11 w-full border border-line bg-paper px-3 text-[13px] text-ink outline-none focus:border-ink"
+                        className="mt-1 min-h-10 w-full rounded-lg border border-line bg-paper px-3 text-[13px] text-ink outline-none focus:border-ink sm:min-h-11"
                       />
                     </label>
                     <button
@@ -651,14 +660,14 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                           current.filter((_, index) => index !== optionIndex),
                         )
                       }
-                      className="mt-5 inline-flex size-10 shrink-0 items-center justify-center text-graphite hover:bg-signal-soft hover:text-signal"
+                      className="mt-5 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-graphite hover:bg-signal-soft hover:text-signal"
                       aria-label={`Remove ${option.name || `option ${optionIndex + 1}`}`}
                     >
                       <Trash2 size={15} aria-hidden />
                     </button>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <div className="space-y-2">
                       {option.values.map((value, valueIndex) => (
                         <div
@@ -693,7 +702,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                             }
                             maxLength={100}
                             placeholder={`Value ${valueIndex + 1}`}
-                            className="min-h-11 min-w-0 flex-1 border border-line bg-paper px-3 text-[13px] text-ink outline-none focus:border-ink"
+                            className="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px] text-ink outline-none focus:border-ink sm:min-h-11"
                           />
                           <button
                             type="button"
@@ -713,7 +722,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                               )
                             }
                             disabled={option.values.length <= 1}
-                            className="inline-flex size-11 shrink-0 items-center justify-center text-graphite hover:bg-signal-soft hover:text-signal disabled:opacity-40"
+                            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-graphite hover:bg-signal-soft hover:text-signal disabled:opacity-40 sm:size-11"
                             aria-label={`Remove ${option.name || `option ${optionIndex + 1}`} value ${value.value || valueIndex + 1}`}
                           >
                             <Trash2 size={14} aria-hidden />
@@ -754,7 +763,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[12px] text-graphite">
                 Maximum generated matrix: 500 variants. Inventory is managed
                 after saving.
@@ -771,6 +780,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                       option.values.some((value) => !value.value.trim()),
                   )
                 }
+                className="w-full justify-center sm:w-auto"
               >
                 {previewMutation.isPending
                   ? "Generating"
@@ -782,10 +792,10 @@ export function ProductVariantsSection({ product }: { product: Product }) {
           {preview !== null && (
             <section
               aria-labelledby={`variant-review-${product.id}`}
-              className="border-t border-line pt-6"
+              className="border-t border-line pt-5 sm:pt-6"
             >
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+                <div className="min-w-0">
                   <h3
                     id={`variant-review-${product.id}`}
                     className="text-[13px] font-semibold text-ink"
@@ -798,6 +808,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                     any combination you do not sell.
                   </p>
                 </div>
+
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="text-[11px] font-medium text-graphite">
                     Set all prices
@@ -807,7 +818,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                       step="0.01"
                       value={bulkPrice}
                       onChange={(event) => setBulkPrice(event.target.value)}
-                      className="mt-1 min-h-11 w-36 border border-line bg-paper px-3 font-mono text-[13px] text-ink"
+                      className="mt-1 min-h-10 w-full rounded-lg border border-line bg-paper px-3 font-mono text-[13px] text-ink sm:min-h-11 sm:w-32"
                     />
                   </label>
                   <Action
@@ -884,11 +895,12 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                 </div>
               )}
 
+              {/* Bulk Purchase Cost */}
               <section
                 aria-labelledby={`bulk-cost-heading-${product.id}`}
-                className="mt-5 space-y-4 border border-line bg-bone/40 p-4"
+                className="mt-5 space-y-3.5 rounded-xl border border-line bg-bone/40 p-3.5 sm:p-4"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-3">
                   <div>
                     <h4
                       id={`bulk-cost-heading-${product.id}`}
@@ -897,16 +909,18 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                       Bulk purchase cost
                     </h4>
                     <p className="mt-1 text-[12px] text-graphite">
-                      Apply one purchase cost to {{
+                      Apply one purchase cost to{" "}
+                      {{
                         all: "all variants",
                         selected: `${selectedVariantIds.length} selected variant${
                           selectedVariantIds.length === 1 ? "" : "s"
                         }`,
-                      }[bulkCostMode]}. Existing costs are replaced only after
-                      confirmation.
+                      }[bulkCostMode]}
+                      . Existing costs are replaced only after confirmation.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-end gap-2">
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
                     <label className="text-[11px] font-medium text-graphite">
                       Bulk purchase cost
                       <input
@@ -920,7 +934,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                           setBulkCostPreview([]);
                         }}
                         placeholder="0.00"
-                        className="mt-1 block min-h-11 w-36 border border-line bg-paper px-3 font-mono text-[13px] text-ink"
+                        className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-paper px-3 font-mono text-[13px] text-ink sm:min-h-11 lg:w-32"
                       />
                     </label>
                     <label className="text-[11px] font-medium text-graphite">
@@ -932,7 +946,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                           setBulkCostCurrency(event.target.value);
                           setBulkCostPreview([]);
                         }}
-                        className="mt-1 block min-h-11 w-28 border border-line bg-paper px-3 text-[13px] uppercase text-ink"
+                        className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-paper px-3 text-[13px] uppercase text-ink sm:min-h-11 lg:w-24"
                       >
                         {COST_CURRENCIES.map((currency) => (
                           <option key={currency} value={currency}>
@@ -941,8 +955,9 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         ))}
                       </select>
                     </label>
-                    <div className="flex gap-1.5">
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-graphite">
+
+                    <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-1">
+                      <label className="inline-flex items-center gap-2 text-[12px] font-medium text-graphite">
                         <input
                           type="radio"
                           checked={bulkCostMode === "all"}
@@ -954,7 +969,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         />
                         Apply to all variants
                       </label>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-graphite">
+                      <label className="inline-flex items-center gap-2 text-[12px] font-medium text-graphite">
                         <input
                           type="radio"
                           checked={bulkCostMode === "selected"}
@@ -967,11 +982,13 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         Apply to selected variants
                       </label>
                     </div>
+
                     <Action
                       variant="outline"
                       size="sm"
                       onClick={makeBulkCostPreview}
                       disabled={!canPreviewBulkCost || bulkCostMutation.isPending}
+                      className="w-full justify-center sm:col-span-2 lg:w-auto"
                     >
                       Preview cost changes
                     </Action>
@@ -979,17 +996,35 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                 </div>
 
                 {bulkCostPreview.length > 0 && (
-                  <div className="space-y-3 border-t border-line pt-4">
+                  <div className="space-y-3 border-t border-line pt-3.5">
                     <p className="text-[11px] text-graphite">
                       {bulkCostPreview.length} variant
-                      {bulkCostPreview.length === 1 ? "" : "s"} will be
-                      updated.{" "}
+                      {bulkCostPreview.length === 1 ? "" : "s"} will be updated.{" "}
                       {bulkCostPreview.some((row) => row.hasExistingCost)
                         ? "Some already have a cost — you must confirm to overwrite."
                         : "None currently have a cost set."}
                     </p>
-                    <div className="overflow-x-auto border border-line bg-paper">
-                      <table className="w-full min-w-[560px] border-collapse text-left text-[12px]">
+
+                    {/* Mobile stacked list */}
+                    <div className="space-y-2 sm:hidden">
+                      {bulkCostPreview.map((row) => (
+                        <div
+                          key={row.variantId}
+                          className="rounded-lg border border-line bg-paper p-2.5 text-[12px]"
+                        >
+                          <p className="font-medium text-ink">{row.label}</p>
+                          <p className="mt-0.5 font-mono text-[11px] text-graphite">
+                            {row.hasExistingCost
+                              ? "Will be overwritten"
+                              : "Not set"}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop table */}
+                    <div className="hidden overflow-x-auto rounded-lg border border-line bg-paper sm:block">
+                      <table className="w-full border-collapse text-left text-[12px]">
                         <thead className="bg-paper-pure text-[11px] uppercase tracking-[0.06em] text-graphite">
                           <tr>
                             <th className="px-3 py-2 font-medium">Variant</th>
@@ -1012,37 +1047,39 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         </tbody>
                       </table>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex gap-2">
-                        <Action
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setBulkCostPreview([])}
-                          disabled={bulkCostMutation.isPending}
-                        >
-                          Cancel
-                        </Action>
-                        <Action
-                          size="sm"
-                          onClick={confirmBulkCostUpdate}
-                          disabled={bulkCostMutation.isPending}
-                        >
-                          {bulkCostMutation.isPending
-                            ? "Updating purchase cost"
-                            : "Confirm bulk cost update"}
-                        </Action>
-                      </div>
+
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <Action
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setBulkCostPreview([])}
+                        disabled={bulkCostMutation.isPending}
+                        className="w-full justify-center sm:w-auto"
+                      >
+                        Cancel
+                      </Action>
+                      <Action
+                        size="sm"
+                        onClick={confirmBulkCostUpdate}
+                        disabled={bulkCostMutation.isPending}
+                        className="w-full justify-center sm:w-auto"
+                      >
+                        {bulkCostMutation.isPending
+                          ? "Updating purchase cost"
+                          : "Confirm bulk cost update"}
+                      </Action>
                     </div>
                   </div>
                 )}
               </section>
 
+              {/* Bulk Stock Management */}
               <section
                 aria-labelledby={`bulk-stock-heading-${product.id}`}
-                className="mt-5 space-y-4 border border-line bg-bone/40 p-4"
+                className="mt-5 space-y-3.5 rounded-xl border border-line bg-bone/40 p-3.5 sm:p-4"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
                     <h4
                       id={`bulk-stock-heading-${product.id}`}
                       className="text-[13px] font-semibold text-ink"
@@ -1058,7 +1095,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                       Choose option values or individual rows.
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Action
                       variant="outline"
                       size="sm"
@@ -1083,11 +1120,11 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                 </div>
 
                 {preview.options.length > 0 && (
-                  <div className="flex flex-wrap gap-4">
+                  <div className="flex flex-wrap gap-2.5 sm:gap-4">
                     {preview.options.map((option) => (
                       <fieldset
                         key={option.id}
-                        className="min-w-40 border border-line bg-paper px-3 py-2"
+                        className="min-w-0 flex-1 basis-full rounded-lg border border-line bg-paper px-3 py-2 sm:basis-auto sm:min-w-40"
                       >
                         <legend className="px-1 text-[11px] font-medium text-graphite">
                           {option.name}
@@ -1121,7 +1158,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-end gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
                   <label className="text-[11px] font-medium text-graphite">
                     Stock action
                     <select
@@ -1138,13 +1175,14 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         }
                         setStockPreview(null);
                       }}
-                      className="mt-1 block min-h-11 w-44 border border-line bg-paper px-3 text-[13px] text-ink"
+                      className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-paper px-3 text-[13px] text-ink sm:min-h-11 lg:w-40"
                     >
                       <option value="SET">Set stock</option>
                       <option value="INCREASE">Increase stock</option>
                       <option value="DECREASE">Decrease stock</option>
                     </select>
                   </label>
+
                   <label className="text-[11px] font-medium text-graphite">
                     {stockOperation === "SET" ? "New total quantity" : "Units"}
                     <input
@@ -1161,14 +1199,16 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         setStockAmount(event.target.value);
                         setStockPreview(null);
                       }}
-                      className="mt-1 block min-h-11 w-36 border border-line bg-paper px-3 font-mono text-[13px] text-ink"
+                      className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-paper px-3 font-mono text-[13px] text-ink sm:min-h-11 lg:w-32"
                     />
                   </label>
+
                   <Action
                     variant="outline"
                     size="sm"
                     onClick={makeStockPreview}
                     disabled={!canPreviewStock || bulkStockMutation.isPending}
+                    className="w-full justify-center sm:col-span-2 lg:w-auto"
                   >
                     Preview stock changes
                   </Action>
@@ -1189,11 +1229,39 @@ export function ProductVariantsSection({ product }: { product: Product }) {
 
                 {stockPreview !== null && (
                   <div
-                    className="space-y-3 border-t border-line pt-4"
+                    className="space-y-3 border-t border-line pt-3.5"
                     aria-label="Bulk stock preview"
                   >
-                    <div className="overflow-x-auto border border-line bg-paper">
-                      <table className="w-full min-w-[560px] border-collapse text-left text-[12px]">
+                    {/* Mobile stacked preview */}
+                    <div className="space-y-2 sm:hidden">
+                      {stockPreview.map((row) => (
+                        <div
+                          key={row.variantId}
+                          className="rounded-lg border border-line bg-paper p-2.5 text-[12px]"
+                        >
+                          <p className="font-medium text-ink">{row.label}</p>
+                          <p className="mt-1 font-mono text-[11px] text-graphite">
+                            Current:{" "}
+                            {row.inventoryExists
+                              ? `${row.quantity} (reserved ${row.reservedQuantity})`
+                              : "No record (starts at 0; reserved 0)"}
+                          </p>
+                          <p
+                            className={`mt-0.5 font-mono text-[11px] font-semibold ${
+                              row.error === undefined
+                                ? "text-ink"
+                                : "font-sans text-signal"
+                            }`}
+                          >
+                            Result: {row.error ?? row.resultingQuantity}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop table */}
+                    <div className="hidden overflow-x-auto rounded-lg border border-line bg-paper sm:block">
+                      <table className="w-full border-collapse text-left text-[12px]">
                         <thead className="bg-paper-pure text-[11px] uppercase tracking-[0.06em] text-graphite">
                           <tr>
                             <th className="px-3 py-2 font-medium">Variant</th>
@@ -1204,9 +1272,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         <tbody className="divide-y divide-line">
                           {stockPreview.map((row) => (
                             <tr key={row.variantId}>
-                              <td className="px-3 py-2 text-ink">
-                                {row.label}
-                              </td>
+                              <td className="px-3 py-2 text-ink">{row.label}</td>
                               <td className="px-3 py-2 font-mono tabular-nums text-ink">
                                 {row.inventoryExists
                                   ? `${row.quantity} (reserved ${row.reservedQuantity})`
@@ -1228,16 +1294,18 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                         </tbody>
                       </table>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-[11px] text-graphite">
                         Review each result, then confirm to apply the change.
                       </p>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col-reverse gap-2 sm:flex-row">
                         <Action
                           variant="outline"
                           size="sm"
                           onClick={() => setStockPreview(null)}
                           disabled={bulkStockMutation.isPending}
+                          className="w-full justify-center sm:w-auto"
                         >
                           Cancel
                         </Action>
@@ -1245,6 +1313,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                           size="sm"
                           onClick={confirmStockUpdate}
                           disabled={!canConfirmStock}
+                          className="w-full justify-center sm:w-auto"
                         >
                           {bulkStockMutation.isPending
                             ? "Updating stock"
@@ -1256,20 +1325,21 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                 )}
               </section>
 
-              <div className="mt-4 overflow-x-auto border border-line">
-                <table className="w-full min-w-[640px] border-collapse text-left">
+              {/* Variant Matrix — Desktop Table */}
+              <div className="mt-4 hidden overflow-x-auto rounded-xl border border-line lg:block">
+                <table className="w-full min-w-[720px] border-collapse text-left">
                   <thead className="bg-bone text-[11px] uppercase tracking-[0.08em] text-graphite">
                     <tr>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">
+                      <th className="px-3 py-3 font-medium">
                         <span className="sr-only">Select</span>
                       </th>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">Variant</th>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">SKU</th>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">Selling price</th>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">Purchase cost</th>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">Stock</th>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">Status</th>
-                      <th className="px-2 py-2 font-medium text-xs sm:px-3 sm:py-3">
+                      <th className="px-3 py-3 font-medium">Variant</th>
+                      <th className="px-3 py-3 font-medium">SKU</th>
+                      <th className="px-3 py-3 font-medium">Selling price</th>
+                      <th className="px-3 py-3 font-medium">Purchase cost</th>
+                      <th className="px-3 py-3 font-medium">Stock</th>
+                      <th className="px-3 py-3 font-medium">Status</th>
+                      <th className="px-3 py-3 font-medium">
                         <span className="sr-only">Remove</span>
                       </th>
                     </tr>
@@ -1282,9 +1352,9 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                           (variant.optionValueIds.join("-") || "default")
                         }
                       >
-                        <td className="px-2 py-2 sm:px-3 sm:py-3">
+                        <td className="px-3 py-3">
                           {variant.id === undefined ? (
-                            <span className="text-[10px] text-graphite sm:text-[11px]">—</span>
+                            <span className="text-[11px] text-graphite">—</span>
                           ) : (
                             <input
                               type="checkbox"
@@ -1302,10 +1372,10 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                             />
                           )}
                         </td>
-                        <td className="px-2 py-2 text-[11px] text-ink sm:px-3 sm:py-3">
+                        <td className="px-3 py-3 text-[12px] font-medium text-ink">
                           {variant.label}
                         </td>
-                        <td className="px-2 py-2 sm:px-3 sm:py-3">
+                        <td className="px-3 py-3">
                           <input
                             aria-label={`SKU for ${variant.label}`}
                             value={variant.sku}
@@ -1316,10 +1386,10 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                               }))
                             }
                             maxLength={100}
-                            className="min-h-9 w-36 border border-line bg-paper px-2 font-mono text-[10px] text-ink sm:text-sm"
+                            className="min-h-9 w-36 rounded-md border border-line bg-paper px-2 font-mono text-[12px] text-ink"
                           />
                         </td>
-                        <td className="px-2 py-2 sm:px-3 sm:py-3">
+                        <td className="px-3 py-3">
                           <input
                             aria-label={`Selling price for ${variant.label}`}
                             type="number"
@@ -1332,12 +1402,12 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                                 price: event.target.value,
                               }))
                             }
-                            className="min-h-9 w-20 border border-line bg-paper px-2 font-mono text-[10px] text-ink sm:text-sm"
+                            className="min-h-9 w-24 rounded-md border border-line bg-paper px-2 font-mono text-[12px] text-ink"
                           />
                         </td>
-                        <td className="px-2 py-2 sm:px-3 sm:py-3">
+                        <td className="px-3 py-3">
                           {variant.id === undefined ? (
-                            <div className="text-[9px] text-graphite sm:text-[10px]">
+                            <div className="text-[11px] text-graphite">
                               After saving
                             </div>
                           ) : (
@@ -1348,10 +1418,11 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                                     (sv) => sv.id === variant.id,
                                   );
                                 const costPrice = stored?.costPrice ?? null;
-                                const costCurrency = stored?.costCurrency ?? null;
+                                const costCurrency =
+                                  stored?.costCurrency ?? null;
                                 return (
                                   <>
-                                    <div className="flex items-center gap-2 text-[9px] sm:text-[10px]">
+                                    <div className="flex items-center gap-2 text-[11px]">
                                       <span
                                         className={
                                           costPrice === null ||
@@ -1373,8 +1444,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                                     <VariantCostEditor
                                       productId={product.id}
                                       variant={
-                                        stored ??
-                                        {
+                                        stored ?? {
                                           id: variant.id,
                                           costPrice: null,
                                           costCurrency: null,
@@ -1390,15 +1460,15 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                             </>
                           )}
                         </td>
-                        <td className="px-2 py-2 font-mono text-[10px] tabular-nums text-ink sm:px-3 sm:py-3">
+                        <td className="px-3 py-3 font-mono text-[12px] tabular-nums text-ink">
                           {variant.id === undefined
                             ? "Not stocked"
                             : variant.available === null
                               ? "Not stocked"
                               : variant.available}
                         </td>
-                        <td className="px-2 py-2 sm:px-3 sm:py-3">
-                          <label className="inline-flex items-center gap-1 text-[10px] text-ink sm:text-sm">
+                        <td className="px-3 py-3">
+                          <label className="inline-flex items-center gap-1.5 text-[12px] text-ink">
                             <input
                               type="checkbox"
                               checked={variant.isActive}
@@ -1431,7 +1501,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                               );
                             }}
                             aria-label={`Remove combination ${variant.label}`}
-                            className="inline-flex size-9 items-center justify-center text-graphite hover:bg-signal-soft hover:text-signal"
+                            className="inline-flex size-8 items-center justify-center rounded-lg text-graphite hover:bg-signal-soft hover:text-signal"
                           >
                             <Trash2 size={14} aria-hidden />
                           </button>
@@ -1442,7 +1512,169 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                 </table>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              {/* Variant Matrix — Mobile Stacked Cards */}
+              <div className="mt-4 space-y-3 lg:hidden">
+                {preview.variants.map((variant, index) => {
+                  const stored =
+                    variant.id === undefined
+                      ? undefined
+                      : configuration.data?.variants.find(
+                          (sv) => sv.id === variant.id,
+                        );
+                  const costPrice = stored?.costPrice ?? null;
+                  const costCurrency = stored?.costCurrency ?? null;
+
+                  return (
+                    <div
+                      key={
+                        variant.id ??
+                        (variant.optionValueIds.join("-") || "default")
+                      }
+                      className="min-w-0 rounded-xl border border-line bg-paper p-3.5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {variant.id !== undefined && (
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${variant.label}`}
+                              checked={selectedVariantIds.includes(variant.id)}
+                              onChange={(event) => {
+                                const variantId = variant.id;
+                                if (variantId !== undefined) {
+                                  toggleVariantSelection(
+                                    variantId,
+                                    event.target.checked,
+                                  );
+                                }
+                              }}
+                              className="shrink-0"
+                            />
+                          )}
+                          <p className="truncate text-[13px] font-semibold text-ink">
+                            {variant.label}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (variant.id !== undefined) {
+                              toggleVariantSelection(variant.id, false);
+                            }
+                            setPreview((current) =>
+                              current === null
+                                ? null
+                                : {
+                                    ...current,
+                                    variants: current.variants.filter(
+                                      (_, rowIndex) => rowIndex !== index,
+                                    ),
+                                  },
+                            );
+                          }}
+                          aria-label={`Remove combination ${variant.label}`}
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-graphite hover:bg-signal-soft hover:text-signal"
+                        >
+                          <Trash2 size={14} aria-hidden />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label className="col-span-2 text-[11px] font-medium text-graphite">
+                          SKU
+                          <input
+                            aria-label={`SKU for ${variant.label}`}
+                            value={variant.sku}
+                            onChange={(event) =>
+                              updateVariant(index, (current) => ({
+                                ...current,
+                                sku: event.target.value.toUpperCase(),
+                              }))
+                            }
+                            maxLength={100}
+                            className="mt-1 min-h-10 w-full rounded-lg border border-line bg-paper px-2.5 font-mono text-[12px] text-ink"
+                          />
+                        </label>
+
+                        <label className="text-[11px] font-medium text-graphite">
+                          Selling price
+                          <input
+                            aria-label={`Selling price for ${variant.label}`}
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            value={variant.price}
+                            onChange={(event) =>
+                              updateVariant(index, (current) => ({
+                                ...current,
+                                price: event.target.value,
+                              }))
+                            }
+                            className="mt-1 min-h-10 w-full rounded-lg border border-line bg-paper px-2.5 font-mono text-[12px] text-ink"
+                          />
+                        </label>
+
+                        <div className="text-[11px] font-medium text-graphite">
+                          Stock
+                          <p className="mt-1 flex min-h-10 items-center rounded-lg border border-line/70 bg-bone/40 px-2.5 font-mono text-[12px] text-ink">
+                            {variant.id === undefined
+                              ? "Not stocked"
+                              : variant.available === null
+                                ? "Not stocked"
+                                : variant.available}
+                          </p>
+                        </div>
+
+                        <div className="col-span-2 text-[11px] font-medium text-graphite">
+                          Purchase cost
+                          {variant.id === undefined ? (
+                            <p className="mt-1 text-[11px] text-graphite">
+                              After saving
+                            </p>
+                          ) : (
+                            <>
+                              <p className="mt-0.5 text-[11px] font-mono text-ink">
+                                {costPrice === null ||
+                                costPrice === undefined ||
+                                costPrice === ""
+                                  ? "Not set"
+                                  : `${costPrice} ${costCurrency ?? ""}`}
+                              </p>
+                              <VariantCostEditor
+                                productId={product.id}
+                                variant={
+                                  stored ?? {
+                                    id: variant.id,
+                                    costPrice: null,
+                                    costCurrency: null,
+                                  }
+                                }
+                                onSaved={() => void configuration.refetch()}
+                              />
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-2 border-t border-line-soft pt-2.5 text-[12px] text-ink">
+                        <input
+                          type="checkbox"
+                          checked={variant.isActive}
+                          onChange={(event) =>
+                            updateVariant(index, (current) => ({
+                              ...current,
+                              isActive: event.target.checked,
+                            }))
+                          }
+                        />
+                        {variant.isActive ? "Active" : "Inactive"}
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="max-w-xl text-[12px] leading-relaxed text-graphite">
                   Existing combinations keep their variant IDs and stock.
                   Removed combinations are deactivated, not deleted. New
@@ -1451,6 +1683,7 @@ export function ProductVariantsSection({ product }: { product: Product }) {
                 <Action
                   onClick={save}
                   disabled={!canSave || saveMutation.isPending}
+                  className="w-full justify-center sm:w-auto"
                 >
                   {saveMutation.isPending ? "Saving" : "Save variant matrix"}
                 </Action>

@@ -5,11 +5,15 @@ import { useFeedback } from '@/context/feedbackContext'
 import { loginPathFor } from './returnTo'
 import { LOGIN_REQUIRED } from './loginRequired'
 import { refreshAccessToken } from '@/lib/api/refresh'
+import { broadcastRefreshStatus, onRefreshStatus } from '@/lib/api/refreshCoordination'
+import { clearPendingOperation } from '@/lib/api/refresh-operation'
 import {
   clearAccessToken,
   hasUsableAccessToken,
   onUnauthorized,
   readAccessToken,
+  readCsrfCookie,
+  readTokenGeneration,
   writeAccessToken,
 } from '@/lib/api/session'
 import { AuthContext, type AuthContextValue } from './authContext'
@@ -49,14 +53,17 @@ import type { AuthUser } from './authTypes'
  * cookies. Local state is cleared whether or not that request succeeds, so an
  * offline shopper is never left staring at a signed-in interface.
  */
+const hasSessionHint = (): boolean => readAccessToken() !== null || readCsrfCookie() !== null
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { showFeedback, confirmFeedback } = useFeedback()
   const [user, setUser] = useState<AuthUser | null>(null)
-  // A stored token means there is something to check, so the guards wait rather
-  // than treating "not yet loaded" as "signed out".
-  const [isInitializing, setIsInitializing] = useState(() => readAccessToken() !== null)
+  // An active in-memory token or CSRF cookie indicates a session worth checking,
+  // so route guards wait instead of flashing a signed-out state on reload.
+  const [isInitializing, setIsInitializing] = useState(hasSessionHint)
   const [isLoginPending, setIsLoginPending] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
+  const [loginErrorCode, setLoginErrorCode] = useState<string | null>(null)
 
   /** A second submit in the same tick must not exchange credentials twice. */
   const loginInFlight = useRef(false)
@@ -65,7 +72,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessionNoticeShown = useRef(false)
   const loginRedirectTarget = useRef<string | null>(null)
   /** A bootstrapping guest must not be told they were signed out. */
-  const hadStoredSessionAtMount = useRef(readAccessToken() !== null)
+  const hadStoredSessionAtMount = useRef(hasSessionHint())
+  const userRef = useRef<AuthUser | null>(null)
+
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
 
   const navigate = useNavigate()
   const location = useLocation()
@@ -127,9 +139,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
 
     const bootstrap = async (): Promise<void> => {
-      // An absent or locally expired token is not proof of logout: the HttpOnly
-      // refresh cookie may still be valid. Give it one chance first.
       if (!hasUsableAccessToken()) {
+        // Without a session cookie hint, guests have no refresh session to
+        // restore and must not trigger an unnecessary refresh call.
+        if (readCsrfCookie() === null) {
+          clearAccessToken()
+          if (active) setIsInitializing(false)
+          return
+        }
+
         const refreshed = await refreshAccessToken()
         if (!active) return
         if (!refreshed.ok) {
@@ -140,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         const me = await fetchCurrentUser()
-        if (active) setUser(me)
+        if (active && readAccessToken() !== null) setUser(me)
       } catch (error: unknown) {
         if (!active) return
         if (error instanceof DOMException && error.name === 'AbortError') return
@@ -183,11 +201,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [requireLogin, showSessionNotice, user],
   )
 
+  useEffect(() => {
+    let active = true
+    const unsubscribe = onRefreshStatus((message) => {
+      if (message.status === 'logout' || message.status === 'terminal') {
+        const hadUser = userRef.current !== null || hadStoredSessionAtMount.current
+        clearAccessToken()
+        setUser(null)
+        setIsInitializing(false)
+        if (message.status === 'terminal' && hadUser) {
+          showSessionNotice()
+        }
+        return
+      }
+
+      if (
+        message.status === 'login' &&
+        userRef.current === null &&
+        !hasUsableAccessToken() &&
+        readCsrfCookie() !== null
+      ) {
+        void (async () => {
+          const refreshed = await refreshAccessToken()
+          if (!active || !refreshed.ok) return
+          try {
+            const me = await fetchCurrentUser()
+            if (active && readAccessToken() !== null) setUser(me)
+          } catch {
+            // Sibling-tab background sync failure leaves the tab unauthenticated until next action.
+          }
+        })()
+      }
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [showSessionNotice])
+
   const login = useCallback(async (email: string, password: string): Promise<boolean> => {
     if (loginInFlight.current) return false
     loginInFlight.current = true
     setIsLoginPending(true)
     setLoginError(null)
+    setLoginErrorCode(null)
 
     try {
       const session = await loginUser({ email, password })
@@ -197,6 +254,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // `/auth/me` has agreed, so a redirect never lands on a half-built one.
       try {
         setUser(await fetchCurrentUser())
+        broadcastRefreshStatus({
+          operationId: 'auth-login',
+          status: 'login',
+          generation: readTokenGeneration(),
+          timestamp: Date.now(),
+        })
         showFeedback({
           type: 'success',
           title: 'Signed in',
@@ -212,12 +275,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null)
         }
         setLoginError(loginErrorMessage(identityError))
+        setLoginErrorCode(isApiError(identityError) ? (identityError.code ?? null) : null)
         return false
       }
     } catch (error: unknown) {
       clearAccessToken()
       setUser(null)
       setLoginError(loginErrorMessage(error))
+      setLoginErrorCode(isApiError(error) ? (error.code ?? null) : null)
       return false
     } finally {
       loginInFlight.current = false
@@ -231,6 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginInFlight.current = true
       setIsLoginPending(true)
       setLoginError(null)
+      setLoginErrorCode(null)
 
       try {
         const session = await loginWithGoogleApi(idToken, nonce)
@@ -238,6 +304,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           setUser(await fetchCurrentUser())
+          broadcastRefreshStatus({
+            operationId: 'auth-login',
+            status: 'login',
+            generation: readTokenGeneration(),
+            timestamp: Date.now(),
+          })
           showFeedback({
             type: 'success',
             title: 'Signed in with Google',
@@ -250,12 +322,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(null)
           }
           setLoginError(loginErrorMessage(identityError))
+          setLoginErrorCode(isApiError(identityError) ? (identityError.code ?? null) : null)
           return false
         }
       } catch (error: unknown) {
         clearAccessToken()
         setUser(null)
         setLoginError(loginErrorMessage(error))
+        setLoginErrorCode(isApiError(error) ? (error.code ?? null) : null)
         return false
       } finally {
         loginInFlight.current = false
@@ -272,14 +346,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Offline or refused logout must not strand the shopper in a signed-in UI.
     }
     clearAccessToken()
+    await clearPendingOperation().catch(() => {})
+    broadcastRefreshStatus({
+      operationId: 'auth-logout',
+      status: 'logout',
+      generation: readTokenGeneration(),
+      timestamp: Date.now(),
+    })
     setUser(null)
     setLoginError(null)
+    setLoginErrorCode(null)
   }, [])
 
   const clearSession = useCallback(() => {
     clearAccessToken()
     setUser(null)
     setLoginError(null)
+    setLoginErrorCode(null)
   }, [])
 
   const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
@@ -303,6 +386,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: user !== null,
       isLoginPending,
       loginError,
+      loginErrorCode,
       login,
       loginWithGoogle,
       logout,
@@ -310,7 +394,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearSession,
       requireLogin,
     }),
-    [user, isInitializing, isLoginPending, loginError, login, loginWithGoogle, logout, refreshUser, clearSession, requireLogin],
+    [user, isInitializing, isLoginPending, loginError, loginErrorCode, login, loginWithGoogle, logout, refreshUser, clearSession, requireLogin],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -543,7 +543,7 @@ const ReviewAndPlace = () => {
                   disabled={selectionDisabled || couponPending}
                   onChange={(event) => setCouponDraft(event.target.value)}
                   placeholder="Enter coupon code"
-                  className="h-11 flex-1 border border-line bg-paper px-3.5 text-[15px] text-ink placeholder:text-ash focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
+                  className="h-11 flex-1 border border-line bg-paper px-3.5 text-base text-ink placeholder:text-ash focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 md:text-[15px]"
                 />
                 <Action type="button" size="sm" disabled={selectionDisabled || couponPending || couponDraft.trim() === ''} onClick={applyCoupon}>
                   {couponPending ? 'Applying…' : 'Apply coupon'}

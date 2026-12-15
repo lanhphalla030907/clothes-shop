@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { buildFrontendSecurityHeaders } from './src/lib/security/csp.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -13,6 +14,16 @@ export default defineConfig(({ mode }) => {
   // Where the API lives in development. Overridable so a backend on another host
   // or port needs no code change.
   const apiTarget = env['VITE_API_PROXY_TARGET'] || 'http://localhost:3000'
+  const port = Number(env['VITE_PORT'] ?? 5173)
+  const apiBaseUrl = env['VITE_API_BASE_URL']
+  const reportUri = env['VITE_CSP_REPORT_URI']?.trim() || '/api/security/csp-report'
+  const apiProxy = {
+    '/api': {
+      target: apiTarget,
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/api/, ''),
+    },
+  }
 
   return {
     plugins: [react(), tailwindcss()],
@@ -22,7 +33,13 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: Number(env['VITE_PORT'] ?? 5173),
+      port,
+      headers: buildFrontendSecurityHeaders({
+        isDev: true,
+        devPort: port,
+        apiBaseUrl,
+        reportUri,
+      }),
       proxy: {
         /**
          * The API sends no CORS headers, so a cross-origin request from the dev
@@ -35,12 +52,17 @@ export default defineConfig(({ mode }) => {
          * `VITE_API_BASE_URL` points at wherever the API is actually served, and
          * no proxy is involved.
          */
-        '/api': {
-          target: apiTarget,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
-        },
+        ...apiProxy,
       },
+    },
+    preview: {
+      port: 4173,
+      headers: buildFrontendSecurityHeaders({
+        isDev: false,
+        apiBaseUrl,
+        reportUri,
+      }),
+      proxy: apiProxy,
     },
   }
 })

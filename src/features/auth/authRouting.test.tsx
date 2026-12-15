@@ -6,6 +6,11 @@ import { RequireAdminRoute } from '@/app/adminGuard'
 import { RequireAuth, RequireDeliveryStaffRoute } from '@/app/guards'
 import { AccountMenu } from '@/components/layout/AccountMenu'
 import Login from '@/pages/public/Login'
+import {
+  clearAccessToken,
+  readAccessToken,
+  writeAccessToken,
+} from '@/lib/api/session'
 import { AuthProvider } from './AuthProvider'
 import type { AuthUser, Role } from './authTypes'
 import { useAuth } from './useAuth'
@@ -42,10 +47,7 @@ const jsonResponse = (body: unknown, status = 200): Response =>
   }) as Response
 
 const seedSession = (accessToken: string): void => {
-  window.localStorage.setItem(
-    SESSION_KEY,
-    JSON.stringify({ accessToken, expiresAt: null }),
-  )
+  writeAccessToken(accessToken, 3600)
 }
 
 /** A token whose payload claims CUSTOMER, as one issued before a promotion would. */
@@ -142,12 +144,16 @@ function AuthProbe() {
 }
 
 beforeEach(() => {
+  clearAccessToken()
   window.localStorage.clear()
+  document.cookie = 'lomor_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
 })
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  clearAccessToken()
   window.localStorage.clear()
 })
 
@@ -234,6 +240,7 @@ describe('authoritative identity', () => {
     await waitFor(() =>
       expect(screen.getByTestId('initializing').textContent).toBe('false'),
     )
+    expect(readAccessToken()).toBeNull()
     expect(window.localStorage.getItem(SESSION_KEY)).toBeNull()
   })
 
@@ -422,6 +429,7 @@ describe('navigation and logout', () => {
 
     unmount()
     vi.unstubAllGlobals()
+    clearAccessToken()
     window.localStorage.clear()
 
     installFetch({ meRole: 'CUSTOMER' })
@@ -433,23 +441,57 @@ describe('navigation and logout', () => {
     expect(screen.queryByRole('link', { name: /Admin studio/i })).toBeNull()
   })
 
-  it('calls the backend and clears the token and the user on logout', async () => {
+  it('calls the backend and clears the token and the user on logout without touching localStorage', async () => {
     seedSession('stored-token')
+    const posts = vi.spyOn(BroadcastChannel.prototype, 'postMessage')
     const fetchMock = installFetch({ meRole: 'ADMIN' })
 
     renderWithRouter(<AuthProbe />)
 
     await waitFor(() => expect(screen.getByTestId('role').textContent).toBe('ADMIN'))
-    expect(window.localStorage.getItem(SESSION_KEY)).not.toBeNull()
+    expect(readAccessToken()).toBe('stored-token')
+    expect(window.localStorage.getItem(SESSION_KEY)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Logout' }))
 
     await waitFor(() => expect(screen.getByTestId('role').textContent).toBe('NONE'))
+    expect(readAccessToken()).toBeNull()
     expect(window.localStorage.getItem(SESSION_KEY)).toBeNull()
     expect(fetchMock.mock.calls.some(([input]) => String(input).endsWith('/auth/logout'))).toBe(true)
+
+    const logoutBroadcast = posts.mock.calls
+      .map((call) => call[0] as Record<string, unknown>)
+      .find((msg) => msg.status === 'logout')
+    expect(logoutBroadcast).toBeDefined()
+    expect(JSON.stringify(logoutBroadcast)).not.toContain('stored-token')
   })
 
-  it('refreshes during bootstrap when no access token exists', async () => {
+  it('stores login access token in memory only and never writes it to localStorage', async () => {
+    const posts = vi.spyOn(BroadcastChannel.prototype, 'postMessage')
+    installFetch({ loginRole: 'CUSTOMER', meRole: 'CUSTOMER' })
+    renderLogin()
+
+    submitCredentials()
+
+    await waitFor(() => expect(screen.getByText('customer-landing')).toBeTruthy())
+    expect(readAccessToken()).toBe('new-access-token')
+    expect(window.localStorage.getItem(SESSION_KEY)).toBeNull()
+    expect(window.localStorage.length).toBe(0)
+    expect(JSON.stringify(posts.mock.calls)).not.toContain('new-access-token')
+  })
+
+  it('does not call /auth/refresh or /auth/me during guest navigation', async () => {
+    const fetchMock = installFetch({ meRole: 'CUSTOMER' })
+
+    renderWithRouter(<AuthProbe />)
+
+    await waitFor(() => expect(screen.getByTestId('initializing').textContent).toBe('false'))
+    expect(screen.getByTestId('role').textContent).toBe('NONE')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('restores session on page reload via refresh cookie without writing localStorage', async () => {
+    document.cookie = 'lomor_csrf=csrf-reload-token'
     installFetch({
       refresh: async () => jsonResponse({ accessToken: 'refreshed-access-token', expiresIn: '15m' }),
       meRole: 'CUSTOMER',
@@ -458,14 +500,16 @@ describe('navigation and logout', () => {
     renderWithRouter(<AuthProbe />)
 
     await waitFor(() => expect(screen.getByTestId('role').textContent).toBe('CUSTOMER'))
-    expect(window.localStorage.getItem(SESSION_KEY)).toContain('refreshed-access-token')
+    expect(readAccessToken()).toBe('refreshed-access-token')
+    expect(window.localStorage.getItem(SESSION_KEY)).toBeNull()
+    expect(window.localStorage.length).toBe(0)
   })
 
   it('refreshes an expired access token during bootstrap', async () => {
-    window.localStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({ accessToken: 'stale-token', expiresAt: '2000-01-01T00:00:00.000Z' }),
-    )
+    document.cookie = 'lomor_csrf=csrf-expired-token'
+    const realNow = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValueOnce(realNow - 120_000)
+    writeAccessToken('stale-token', '10s')
     installFetch({
       refresh: async () => jsonResponse({ accessToken: 'renewed-token', expiresIn: '15m' }),
       meRole: 'ADMIN',
@@ -474,6 +518,31 @@ describe('navigation and logout', () => {
     renderWithRouter(<AuthProbe />)
 
     await waitFor(() => expect(screen.getByTestId('role').textContent).toBe('ADMIN'))
-    expect(window.localStorage.getItem(SESSION_KEY)).toContain('renewed-token')
+    expect(readAccessToken()).toBe('renewed-token')
+    expect(window.localStorage.getItem(SESSION_KEY)).toBeNull()
+  })
+
+  it('synchronizes logout across tabs when a credential-free logout broadcast arrives', async () => {
+    seedSession('active-tab-token')
+    installFetch({ meRole: 'CUSTOMER' })
+
+    renderWithRouter(<AuthProbe />)
+
+    await waitFor(() => expect(screen.getByTestId('role').textContent).toBe('CUSTOMER'))
+    expect(readAccessToken()).toBe('active-tab-token')
+
+    const siblingChannel = new BroadcastChannel('lomor-auth-refresh-status')
+    await act(async () => {
+      siblingChannel.postMessage({
+        operationId: 'auth-logout',
+        status: 'logout',
+        generation: 1,
+        timestamp: Date.now(),
+      })
+    })
+    siblingChannel.close()
+
+    await waitFor(() => expect(screen.getByTestId('role').textContent).toBe('NONE'))
+    expect(readAccessToken()).toBeNull()
   })
 })
