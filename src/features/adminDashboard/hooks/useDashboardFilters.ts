@@ -16,6 +16,8 @@ type PresetWithoutCustom = Exclude<DashboardPeriodPreset, 'custom'>
 export type DashboardFilters = {
   preset: DashboardPeriodPreset
   range: ReportingRange
+  /** True when the dashboard should request the full historical window. */
+  allTime: boolean
   currency?: string
   applyPreset: (preset: PresetWithoutCustom) => void
   applyCustom: (from: string, to: string) => void
@@ -94,6 +96,7 @@ export const useDashboardFilters = (): DashboardFilters => {
   return {
     preset,
     range,
+    allTime: preset === 'all',
     currency: params.get('currency')?.trim().toUpperCase() || undefined,
     applyPreset,
     applyCustom,

@@ -4,10 +4,10 @@ import {
   ArrowUpFromLine,
   Boxes,
   Check,
+  DollarSign,
   PackageCheck,
-  PackageMinus,
-  PackageX,
   RefreshCw,
+  TrendingUp,
   Warehouse,
   X,
 } from 'lucide-react'
@@ -44,6 +44,8 @@ import { fetchInventoryAnalytics, fetchStockAlerts } from '@/features/adminDashb
 import { fetchAdminInventory } from '@/features/adminProducts/subresourcesApi'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { toUserMessage } from '@/lib/api/errors'
+import { useStoreCurrencyConfig } from '@/features/storeSettings/useStoreCurrency'
+import { formatUsdBaseMoney } from '@/lib/money'
 import type {
   Inventory,
   InventoryAnalyticsResponse,
@@ -127,6 +129,7 @@ export default function InventoryManagement() {
   const [pageSize, setPageSize] = useState<PageSize>(10)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null)
   const [selectedItem, setSelectedItem] = useState<StockAlertItem | null>(null)
+  const { currency, usdToKhrRate } = useStoreCurrencyConfig()
 
   const summary = useAsyncResource<StockAlertsResponse>(
     async (signal) => {
@@ -295,28 +298,54 @@ export default function InventoryManagement() {
               icon={PackageCheck}
             />
           </div>
-          <div role="group" aria-label="Low stock variants">
+          <div role="group" aria-label="Stock purchase value">
             <AdminStatCard
-              label="Low Stock"
-              value={kpisReady ? summaryData.lowStock : undefined}
+              label="Stock Purchase Value"
+              value={
+                kpisReady
+                  ? formatUsdBaseMoney(summaryData.stockPurchaseValueUsd, currency, usdToKhrRate)
+                  : undefined
+              }
               loading={!kpisReady}
-              hint="1 to 10 available"
-              icon={PackageMinus}
-              emphasis={kpisReady && summaryData.lowStock > 0}
+              hint="On hand × unit purchase cost"
+              icon={DollarSign}
+              emphasis={
+                kpisReady && summaryData.missingPurchaseCostCount > 0
+              }
             />
           </div>
-          <div role="group" aria-label="Out of stock variants">
+          <div role="group" aria-label="Potential sales value">
             <AdminStatCard
-              label="Out of Stock"
-              value={kpisReady ? summaryData.outOfStock : undefined}
+              label="Potential Sales Value"
+              value={
+                kpisReady
+                  ? formatUsdBaseMoney(summaryData.potentialSalesValueUsd, currency, usdToKhrRate)
+                  : undefined
+              }
               loading={!kpisReady}
-              hint="0 available"
-              icon={PackageX}
-              emphasis={kpisReady && summaryData.outOfStock > 0}
+              hint="Available (on hand − reserved) × selling price"
+              icon={TrendingUp}
             />
           </div>
         </section>
       )}
+
+      {kpisReady && summaryData.missingPurchaseCostCount > 0 ? (
+        <div
+          className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-[12.5px] text-amber-900"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="font-medium">Purchase value is partially incomplete.</p>
+          <p className="mt-0.5 text-amber-800">
+            {formatNumber(summaryData.missingPurchaseCostCount)} inventory variant
+            {summaryData.missingPurchaseCostCount === 1 ? '' : 's'} (
+            {formatNumber(summaryData.missingPurchaseCostOnHandUnits)} on-hand units) have no
+            purchase cost and are excluded from Stock Purchase Value. Set purchase cost on each
+            variant to get a complete valuation.
+          </p>
+        </div>
+      ) : null}
 
       <section aria-label="Inventory analytics" className="grid gap-5 xl:grid-cols-12 xl:gap-6">
         {/* Stock Movement Trend */}

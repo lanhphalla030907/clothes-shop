@@ -9,10 +9,23 @@ export const CHECKOUT_PAYMENT_METHOD = {
 export type CheckoutPaymentMethod =
   (typeof CHECKOUT_PAYMENT_METHOD)[keyof typeof CHECKOUT_PAYMENT_METHOD]
 
+/** Currencies a new checkout may request. USD is the catalogue base. */
+export const CHECKOUT_CURRENCY = {
+  USD: 'USD',
+  KHR: 'KHR',
+} as const
+
+export type CheckoutCurrency = (typeof CHECKOUT_CURRENCY)[keyof typeof CHECKOUT_CURRENCY]
+
 export interface CreateCheckoutQuoteRequest {
   addressId: UUID
   shippingProviderId: UUID
   paymentMethod: CheckoutPaymentMethod
+  /**
+   * Transaction currency. Omitted means USD on the server. Clients never send
+   * an exchange rate; KHR quotes are priced from the stored admin rate.
+   */
+  currency?: CheckoutCurrency
   couponCode?: string
 }
 
@@ -56,6 +69,16 @@ export interface CheckoutQuote {
   appliedAutomaticPromotion: AppliedPromotion | null
   appliedPromotions: AppliedPromotion[]
   currency: string
+  /** Permanent catalogue base. Present on quotes created after multi-currency checkout. */
+  baseCurrency?: string
+  /** Exact rate locked into this quote, or null for a USD quote. */
+  fxRateUsdToKhr?: string | null
+  fxRateCapturedAt?: ISODateTime | null
+  fxRateSource?: string
+  subtotalUsd?: MoneyString
+  shippingFeeUsd?: MoneyString
+  discountAmountUsd?: MoneyString
+  totalAmountUsd?: MoneyString
   expiresAt: ISODateTime
 }
 

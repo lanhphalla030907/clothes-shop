@@ -31,6 +31,7 @@ const rangeQuery = (query: FinanceDateRangeQuery) => ({
   from: query.from,
   to: query.to,
   currency: query.currency,
+  allTime: query.allTime ? 'true' : undefined,
 })
 
 export const fetchFinanceOverview = (

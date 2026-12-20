@@ -2,6 +2,13 @@ import type { StockAlertSummary } from '@/types/api'
 import { Boxes, PackageCheck, PackageMinus, PackageX } from 'lucide-react'
 import { AdminStatCard } from '@/components/admin/AdminStatCard'
 
+/**
+ * Inventory summary cards used on Product Overview.
+ *
+ * Low/Out stock cards remain here (Product Overview) even though the Inventory
+ * Dashboard KPI area uses financial valuation cards instead.
+ */
+
 const SUMMARY_CARDS: Array<{
   key: keyof StockAlertSummary
   label: string
@@ -82,7 +89,7 @@ export function InventorySummary({
                 card.status !== undefined &&
                 card.status !== 'success' &&
                 ready &&
-                summary[card.key] > 0
+                (summary[card.key] as number) > 0
               }
             />
           </div>

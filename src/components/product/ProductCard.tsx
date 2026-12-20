@@ -4,8 +4,8 @@ import { motion } from 'framer-motion'
 import { Check, Loader2, Plus, TriangleAlert } from 'lucide-react'
 import { Plate } from './ProductStates'
 import { SaveToWishlist } from './SaveToWishlist'
-import { STORE_CURRENCY } from '@/lib/api/config'
-import { formatMoney } from '@/lib/money'
+import { formatUsdBaseMoney } from '@/lib/money'
+import { useStoreCurrencyConfig } from '@/features/storeSettings/useStoreCurrency'
 import { defaultVariantFor } from '@/features/catalogue/defaultVariant'
 import { useCartActions } from '@/features/cart/useCartActions'
 import type { QuickAddTarget } from '@/features/catalogue/defaultVariant'
@@ -35,6 +35,7 @@ export interface ProductCardProps {
    *   Shop by Category plates; the image's own background is used, so no letterboxing.
    */
 export function ProductCard({ piece, index = 0, priority = false, className = '' }: ProductCardProps) {
+  const { currency, usdToKhrRate } = useStoreCurrencyConfig()
   const primaryImage = piece.images[0]
   const secondaryImage = piece.images.length > 1 ? piece.images[1] : undefined
 
@@ -62,7 +63,7 @@ export function ProductCard({ piece, index = 0, priority = false, className = ''
       <Link
         to={`/product/${piece.id}`}
         className="block focus-visible:outline-offset-4"
-        aria-label={`${piece.name} — ${formatMoney(piece.price, STORE_CURRENCY)}`}
+        aria-label={`${piece.name} — ${formatUsdBaseMoney(piece.price, currency, usdToKhrRate)}`}
       >
         {/* Product image frame — fixed 4:5, fills the frame like Shop by Category, transparent background */}
         <div className="relative block aspect-[4/5] w-full shrink-0 overflow-hidden bg-transparent">
@@ -137,11 +138,11 @@ export function ProductCard({ piece, index = 0, priority = false, className = ''
                 isDiscounted ? 'font-semibold text-signal' : 'font-medium text-ink'
               }`}
             >
-              {formatMoney(piece.price, STORE_CURRENCY)}
+              {formatUsdBaseMoney(piece.price, currency, usdToKhrRate)}
             </span>
             {isDiscounted && piece.originalPrice && (
               <span className="text-[11px] text-graphite/70 line-through tabular-nums">
-                {formatMoney(piece.originalPrice, STORE_CURRENCY)}
+                {formatUsdBaseMoney(piece.originalPrice, currency, usdToKhrRate)}
               </span>
             )}
           </div>

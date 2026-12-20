@@ -42,6 +42,14 @@ export interface StockAlertSummary {
   totalReserved: number
   /** Total available units (on hand - reserved) across variants with a stock row. */
   totalAvailable: number
+  /** Known purchase value of on-hand inventory (USD base). Excludes missing-cost variants. */
+  stockPurchaseValueUsd: string
+  /** Potential sales value of available inventory (USD base), using current selling price. */
+  potentialSalesValueUsd: string
+  /** Inventory variants missing purchase cost (excluded from purchase value). */
+  missingPurchaseCostCount: number
+  /** On-hand units missing purchase cost. */
+  missingPurchaseCostOnHandUnits: number
 }
 
 /** Pagination metadata for the stock alerts table. */

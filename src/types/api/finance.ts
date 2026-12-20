@@ -241,6 +241,8 @@ export interface FinanceDateRangeQuery {
   from?: string
   to?: string
   currency?: string
+  /** When true, server resolves start to earliest recorded activity and end to today. */
+  allTime?: boolean
 }
 
 /** Revenue queries additionally choose the recognition basis. */

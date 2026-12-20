@@ -11,6 +11,7 @@ export type {
   PosPaymentMethod,
   PosPaymentProvider,
   PosProduct,
+  PosSaleCurrency,
   PosSaleReceipt,
   PosVariantItem,
   PosVariantOption,

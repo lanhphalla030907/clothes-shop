@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { CartProvider } from '@/context/CartProvider'
 import { UIProvider } from '@/context/UIProvider'
 import { FeedbackProvider } from '@/context/FeedbackProvider'
+import { StoreSettingsProvider } from '@/features/storeSettings/StoreSettingsProvider'
 import { CartActionsProvider } from '@/features/cart/CartActionsProvider'
 import { WishlistActionsProvider } from '@/features/wishlist/WishlistActionsProvider'
 import { AddressActionsProvider } from '@/features/addresses/AddressActionsProvider'
@@ -18,11 +19,13 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <FeedbackProvider>
           <AuthProvider>
-            <CartProvider>
-              <UIProvider>
-                <SessionScopedProviders />
-              </UIProvider>
-            </CartProvider>
+            <StoreSettingsProvider>
+              <CartProvider>
+                <UIProvider>
+                  <SessionScopedProviders />
+                </UIProvider>
+              </CartProvider>
+            </StoreSettingsProvider>
           </AuthProvider>
         </FeedbackProvider>
       </MotionConfig>

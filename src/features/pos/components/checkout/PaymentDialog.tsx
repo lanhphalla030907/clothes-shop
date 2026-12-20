@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { formatMoney } from '@/lib/format'
 import type {
   PosPaymentConfirmation,
   PosPaymentMethod,
@@ -8,46 +7,69 @@ import type {
 import { CardTerminalForm } from './CardTerminalForm'
 import { CashPaymentForm } from './CashPaymentForm'
 import { QrCodePaymentForm } from './QrCodePaymentForm'
+import { convertUsdBaseAmount } from '@/lib/currency'
 
 interface PaymentDialogProps {
   isOpen: boolean
   onClose: () => void
   onConfirm: (method: PosPaymentMethod, confirmation?: PosPaymentConfirmation) => void
-  totalAmount: number
-  currency: string
+  /** USD-base total (source of truth). */
+  usdSubtotal: number
+  currency: 'USD' | 'KHR'
   isSubmitting: boolean
+  formatMoney: (usdBaseAmount: number | string) => string
+  rateMissing: boolean
+  usdToKhrRate: number
 }
 
 export function PaymentDialog({ isOpen, ...props }: PaymentDialogProps) {
   if (!isOpen) return null
-  // Mounting the body only while the dialog is open gives it fresh cash/method
-  // state for every sale, instead of resetting it from an effect.
   return <PaymentDialogContent {...props} />
+}
+
+function formatDisplayAmount(amount: number, currency: 'USD' | 'KHR'): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: currency === 'KHR' ? 0 : 2,
+    maximumFractionDigits: currency === 'KHR' ? 0 : 2,
+  }).format(amount)
 }
 
 function PaymentDialogContent({
   onClose,
   onConfirm,
-  totalAmount,
+  usdSubtotal,
   currency,
   isSubmitting,
+  formatMoney,
+  rateMissing,
+  usdToKhrRate,
 }: Omit<PaymentDialogProps, 'isOpen'>) {
+  const converted = convertUsdBaseAmount(usdSubtotal, currency, usdToKhrRate)
+  const totalAmount = converted ?? (currency === 'KHR' ? 0 : usdSubtotal)
   const [method, setMethod] = useState<PosPaymentMethod>('CASH')
-  const [cashReceived, setCashReceived] = useState(() => String(totalAmount))
+  const [cashReceived, setCashReceived] = useState(() => (currency === 'KHR' ? String(Math.round(totalAmount)) : totalAmount.toFixed(2)))
   const [qrProvider, setQrProvider] = useState<PosPaymentProvider | ''>('ABA')
   const [qrReference, setQrReference] = useState('')
   const [qrConfirmed, setQrConfirmed] = useState(false)
 
+  const cashNumber = Number(cashReceived)
   const cashInputValid =
-    method === 'CASH' && Number(cashReceived) >= totalAmount && Number(cashReceived) > 0
+    method === 'CASH' && Number.isFinite(cashNumber) && cashNumber >= totalAmount && cashNumber > 0
   const qrReady = method === 'QR_CODE' && qrProvider === 'ABA' && qrConfirmed
   const canSubmit =
     !isSubmitting &&
+    !rateMissing &&
     (method === 'CASH'
       ? cashInputValid
       : method === 'QR_CODE'
         ? qrReady
         : true)
+
+  const confirmedAmountString = currency === 'KHR'
+    ? String(Math.round(totalAmount))
+    : totalAmount.toFixed(2)
 
   const submit = () => {
     if (!canSubmit) return
@@ -61,7 +83,7 @@ function PaymentDialogContent({
         paymentProvider: qrProvider,
         paymentConfirmed: qrConfirmed,
         ...(reference === '' ? {} : { paymentReference: reference }),
-        confirmedAmount: totalAmount.toFixed(2),
+        confirmedAmount: confirmedAmountString,
         confirmedCurrency: currency,
       })
       return
@@ -86,16 +108,7 @@ function PaymentDialogContent({
             className="-mr-1.5 grid size-8 place-items-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors"
             aria-label="Close"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -104,88 +117,26 @@ function PaymentDialogContent({
 
         <div className="max-h-[70vh] overflow-y-auto px-5 py-5">
           <div className="mb-5 flex flex-col items-center justify-center rounded-xl bg-gray-50 py-4 ring-1 ring-gray-200">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Total Due
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Total Due</p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-gray-900">
-              {formatMoney(String(totalAmount.toFixed(2)), currency)}
+              {formatMoney(usdSubtotal)}
             </p>
+            <p className="mt-1 text-[11px] text-gray-500">Charged in {currency}</p>
           </div>
+
+          {rateMissing ? (
+            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              Exchange rate is missing or invalid. Switch to USD or configure a valid USD→KHR rate in Store Settings.
+            </div>
+          ) : null}
 
           <p className="mb-2 text-sm font-medium text-gray-700">Payment Method</p>
           <div className="mb-5 grid grid-cols-3 gap-2">
-            {(
-              [
-                {
-                  id: 'CASH',
-                  label: 'Cash',
-                  Icon: () => (
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14" />
-                      <path d="M12 5v14" />
-                      <path d="M19 12H5a2 2 0 0 1 0-4h14a2 2 0 0 1 0 4" />
-                    </svg>
-                  ),
-                },
-                {
-                  id: 'CARD_TERMINAL',
-                  label: 'Card',
-                  Icon: () => (
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect width="20" height="14" x="2" y="5" rx="2" />
-                      <line x1="2" y1="10" x2="22" y2="10" />
-                    </svg>
-                  ),
-                },
-                {
-                  id: 'QR_CODE',
-                  label: 'QR Code',
-                  Icon: () => (
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect width="5" height="5" x="3" y="3" rx="1" />
-                      <rect width="5" height="5" x="16" y="3" rx="1" />
-                      <rect width="5" height="5" x="3" y="16" rx="1" />
-                      <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
-                      <path d="M21 21v.01" />
-                      <path d="M12 7v3a2 2 0 0 1-2 2H7" />
-                      <path d="M3 12h.01" />
-                      <path d="M12 3h.01" />
-                      <path d="M12 16v.01" />
-                      <path d="M16 12h1" />
-                      <path d="M21 12v.01" />
-                      <path d="M12 21v-1" />
-                    </svg>
-                  ),
-                },
-              ] as const
-            ).map(({ id, label, Icon }) => (
+            {([
+              { id: 'CASH', label: 'Cash' },
+              { id: 'CARD_TERMINAL', label: 'Card' },
+              { id: 'QR_CODE', label: 'QR Code' },
+            ] as const).map(({ id, label }) => (
               <button
                 key={id}
                 type="button"
@@ -197,7 +148,6 @@ function PaymentDialogContent({
                     : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
-                <Icon />
                 {label}
               </button>
             ))}
@@ -209,6 +159,7 @@ function PaymentDialogContent({
               currency={currency}
               cashReceived={cashReceived}
               setCashReceived={setCashReceived}
+              formatMoney={(amount) => formatDisplayAmount(typeof amount === 'number' ? amount : Number(amount), currency)}
             />
           )}
 
@@ -241,26 +192,7 @@ function PaymentDialogContent({
             disabled={!canSubmit}
             className="h-11 flex-[1.5] rounded-lg bg-gray-900 text-sm font-semibold text-white shadow-sm hover:bg-gray-800 disabled:opacity-50"
           >
-            {isSubmitting ? (
-              <span className="inline-flex items-center gap-2">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="animate-spin"
-                >
-                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                </svg>
-                Processing...
-              </span>
-            ) : (
-              'Confirm'
-            )}
+            {isSubmitting ? 'Processing...' : 'Confirm'}
           </button>
         </div>
       </div>

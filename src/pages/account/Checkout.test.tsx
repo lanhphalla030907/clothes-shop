@@ -101,6 +101,7 @@ const line: CartLine = {
     basePrice: '100.00',
     status: 'ACTIVE',
     isActive: true,
+    image: null,
   },
   createdAt: '2026-10-01T00:00:00.000Z',
   updatedAt: '2026-10-01T00:00:00.000Z',
@@ -278,13 +279,14 @@ describe('authenticated checkout quote flow', () => {
     expect(fetchProvidersMock).toHaveBeenCalledOnce()
     expect(screen.getAllByText('Local delivery').length).toBeGreaterThan(0)
     expect(screen.getAllByText('$5.00').length).toBeGreaterThan(0)
-    expect(screen.getByText('Cash on Delivery supported')).toBeTruthy()
-    expect(screen.getByText('Cash on Delivery not supported')).toBeTruthy()
+    expect(screen.getByText('Cash on Delivery supported · Base fee shown in USD')).toBeTruthy()
+    expect(screen.getByText('Cash on Delivery not supported · Base fee shown in USD')).toBeTruthy()
     expect(createQuoteMock).toHaveBeenCalledWith(
       {
         addressId: ADDRESS_ID,
         shippingProviderId: PROVIDER_A_ID,
         paymentMethod: 'ABA_PAYWAY',
+        currency: 'USD',
       },
       expect.any(AbortSignal),
     )
@@ -310,11 +312,62 @@ describe('authenticated checkout quote flow', () => {
           addressId: ADDRESS_ID,
           shippingProviderId: PROVIDER_A_ID,
           paymentMethod: 'COD',
+          currency: 'USD',
         },
         expect.any(AbortSignal),
       )
     })
     expect(screen.getByText(/standardized location saved with your delivery address/)).toBeTruthy()
+  })
+
+  it('requests a KHR quote and renders locked FX snapshot details', async () => {
+    createQuoteMock.mockImplementation(async (request) =>
+      makeQuote(request, {
+        currency: 'KHR',
+        subtotal: '410000.00',
+        shippingFee: '20500.00',
+        discountAmount: '0.00',
+        totalAmount: '430500.00',
+        baseCurrency: 'USD',
+        fxRateUsdToKhr: '4100.0000',
+        fxRateCapturedAt: '2026-12-18T12:00:00.000Z',
+        fxRateSource: 'MANUAL_ADMIN_RATE',
+        subtotalUsd: '100.00',
+        shippingFeeUsd: '5.00',
+        discountAmountUsd: '0.00',
+        totalAmountUsd: '105.00',
+        items: [
+          {
+            variantId: line.variantId,
+            productName: line.product.name,
+            sku: line.variant.sku,
+            variantOptions: line.variant.options,
+            unitPrice: '410000.00',
+            quantity: line.quantity,
+            lineTotal: '410000.00',
+          },
+        ],
+      }),
+    )
+
+    renderCheckout()
+    await screen.findByText('Cotton tee')
+    fireEvent.click(screen.getByRole('radio', { name: /KHR/i }))
+
+    await waitFor(() => {
+      expect(createQuoteMock).toHaveBeenLastCalledWith(
+        {
+          addressId: ADDRESS_ID,
+          shippingProviderId: PROVIDER_A_ID,
+          paymentMethod: 'ABA_PAYWAY',
+          currency: 'KHR',
+        },
+        expect.any(AbortSignal),
+      )
+    })
+
+    expect(await screen.findByText(/FX locked: 1 USD = 4100.0000 KHR/i)).toBeTruthy()
+    expect(screen.getAllByText(/KHR/).length).toBeGreaterThan(0)
   })
 
   it('explains that a legacy Cambodia address needs a canonical province before COD eligibility can be checked', async () => {
@@ -352,7 +405,7 @@ describe('authenticated checkout quote flow', () => {
     expect(await screen.findByText(/needs a canonical province or municipality/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Update delivery address' })).toBeTruthy()
     expect(createQuoteMock).toHaveBeenLastCalledWith(
-      { addressId: ADDRESS_ID, shippingProviderId: PROVIDER_A_ID, paymentMethod: 'COD' },
+      { addressId: ADDRESS_ID, shippingProviderId: PROVIDER_A_ID, paymentMethod: 'COD', currency: 'USD' },
       expect.any(AbortSignal),
     )
   })

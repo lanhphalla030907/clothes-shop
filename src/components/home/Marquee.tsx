@@ -12,7 +12,6 @@ interface MarqueeProps {
   duration?: number
 }
 
-/** Endless hairline ticker — the connective tissue between sections. */
 export function Marquee({ className = '', reverse = false, duration = 42 }: MarqueeProps) {
   const track = [...WORDS, ...WORDS]
 

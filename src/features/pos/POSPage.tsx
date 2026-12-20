@@ -11,10 +11,44 @@ import { POSLayout } from '@/features/pos/components/layout'
 import { POSReceipt } from '@/features/pos/components/receipt'
 import { usePOSCart, usePOSCatalogue, usePOSCheckout } from '@/features/pos/hooks'
 import type { PosProduct } from '@/features/pos/types'
+import { useStoreCurrencyConfig } from '@/features/storeSettings/useStoreCurrency'
+import { convertUsdBaseAmount, normalizeCurrencyCode } from '@/lib/currency'
 
 export { VariantSelector }
 
 export function POSPage() {
+  // Store currency config (source of truth for rate/default behavior)
+  const storeCurrency = useStoreCurrencyConfig()
+  const [displayCurrency, setDisplayCurrency] = useState<'USD' | 'KHR'>('USD')
+  const didInitCurrency = useRef(false)
+
+  useEffect(() => {
+    if (didInitCurrency.current) return
+    const code = normalizeCurrencyCode(storeCurrency.currency, 'USD')
+    if (code === 'KHR' || code === 'USD') {
+      setDisplayCurrency(code)
+      didInitCurrency.current = true
+    }
+  }, [storeCurrency.currency])
+
+  const formatPosMoney = useCallback((usdAmount: number | string) => {
+    const converted = convertUsdBaseAmount(usdAmount, displayCurrency, storeCurrency.usdToKhrRate)
+    if (converted === null) {
+      // safe fallback: show USD formatting rather than crashing
+      const n = typeof usdAmount === 'number' ? usdAmount : Number(usdAmount)
+      const safe = Number.isFinite(n) ? n : 0
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(safe)
+    }
+    if (displayCurrency === 'KHR') {
+      // whole riel, no decimals
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'KHR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(converted)
+    }
+    // USD with 2 decimals
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(converted)
+  }, [displayCurrency, storeCurrency.usdToKhrRate])
+
+  const rateReady = Number.isFinite(storeCurrency.usdToKhrRate) && storeCurrency.usdToKhrRate > 0
+
   // Catalogue
   const {
     products,
@@ -23,7 +57,9 @@ export function POSPage() {
     pagination,
     searchQuery,
     debouncedQuery,
+    categoryId,
     setSearchQuery,
+    setCategoryId,
     setPage,
     refresh: refreshCatalogue,
   } = usePOSCatalogue()
@@ -53,50 +89,54 @@ export function POSPage() {
     handlePayment,
     handleNewSale,
     confirmClearCart,
-  } = usePOSCheckout(cart, clearCart, refreshCatalogue)
+  } = usePOSCheckout(cart, clearCart, refreshCatalogue, displayCurrency)
 
-  // The variant selector is mounted only once a product has been chosen, so
-  // its required `product` prop is always a real, API-returned product.
-  const [variantSelectorProduct, setVariantSelectorProduct] = useState<PosProduct | null>(null)
-
+  // Product selection → variant selector
+  const [selectedProduct, setSelectedProduct] = useState<PosProduct | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  const openVariantSelector = useCallback((product: PosProduct) => {
-    setVariantSelectorProduct(product)
+  const focusSearch = useCallback(() => {
+    searchInputRef.current?.focus()
   }, [])
 
-  const handleClearCart = useCallback(() => {
-    setClearOpen(true)
-  }, [setClearOpen])
-
-  const handleNewSaleComplete = useCallback(() => {
-    handleNewSale()
-    searchInputRef.current?.focus()
-  }, [handleNewSale])
-
-  const handlePageChange = useCallback(
-    (nextPage: number) => {
-      setPage(Math.max(1, Math.min(nextPage, pagination.totalPages)))
-    },
-    [pagination.totalPages, setPage],
-  )
-
-  // Keyboard shortcuts
+  // Global keyboard shortcuts (single key, no modifier, outside inputs)
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+    const isTypingTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false
+      if (target.isContentEditable) return true
+      const tag = target.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+      return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isTypingTarget(event.target)) return
+
+      const key = event.key.toLowerCase()
+      if (key === 'f') {
         event.preventDefault()
-        searchInputRef.current?.focus()
-      }
-      if (event.key === 'Escape') {
-        if (paymentOpen) setPaymentOpen(false)
-        else if (successOpen) setSuccessOpen(false)
-        else if (clearOpen) setClearOpen(false)
+        focusSearch()
+      } else if (key === 'p') {
+        event.preventDefault()
+        if (cart.length > 0) setPaymentOpen(true)
+      } else if (key === 'escape') {
+        event.preventDefault()
+        if (successOpen) {
+          setSuccessOpen(false)
+        } else if (paymentOpen) {
+          setPaymentOpen(false)
+        } else if (clearOpen) {
+          setClearOpen(false)
+        } else if (selectedProduct) {
+          setSelectedProduct(null)
+        }
       }
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [clearOpen, paymentOpen, setClearOpen, setPaymentOpen, setSuccessOpen, successOpen])
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [cart.length, clearOpen, focusSearch, paymentOpen, selectedProduct, setClearOpen, setPaymentOpen, setSuccessOpen, successOpen])
 
   return (
     <POSLayout
@@ -106,13 +146,16 @@ export function POSPage() {
           isLoading={isLoading}
           error={error}
           pagination={pagination}
-          onSearchChange={setSearchQuery}
-          onPageChange={handlePageChange}
-          onProductSelect={openVariantSelector}
-          searchInputRef={searchInputRef}
           searchQuery={searchQuery}
           debouncedQuery={debouncedQuery}
+          categoryId={categoryId}
+          searchInputRef={searchInputRef}
+          onSearchChange={setSearchQuery}
+          onCategoryChange={setCategoryId}
+          onPageChange={setPage}
+          onProductSelect={setSelectedProduct}
           onRetry={refreshCatalogue}
+          formatMoney={formatPosMoney}
         />
       }
       cart={
@@ -122,32 +165,41 @@ export function POSPage() {
           subtotal={subtotal}
           isSubmitting={isSubmitting}
           isCartEmpty={isCartEmpty}
+          displayCurrency={displayCurrency}
+          formatMoney={formatPosMoney}
           onQty={updateQuantity}
           onRemove={removeFromCart}
           onCheckout={() => setPaymentOpen(true)}
-          onClear={handleClearCart}
+          onClear={() => setClearOpen(true)}
         />
       }
     >
-      <POSHeader />
-      <POSReceipt receipt={lastReceipt} />
+      <POSHeader
+        displayCurrency={displayCurrency}
+        onCurrencyChange={setDisplayCurrency}
+        rateReady={rateReady}
+      />
 
-      {variantSelectorProduct && (
-        <VariantSelector
-          isOpen
-          onClose={() => setVariantSelectorProduct(null)}
-          onSelect={addToCart}
-          product={variantSelectorProduct}
-        />
-      )}
+      {/* Variant picker (modal) */}
+      <VariantSelector
+        isOpen={selectedProduct !== null}
+        onClose={() => setSelectedProduct(null)}
+        onSelect={addToCart}
+        product={selectedProduct}
+        formatMoney={formatPosMoney}
+      />
 
+      {/* Payment */}
       <PaymentDialog
         isOpen={paymentOpen}
         onClose={() => setPaymentOpen(false)}
         onConfirm={handlePayment}
-        totalAmount={subtotal}
-        currency="USD"
+        usdSubtotal={subtotal}
+        currency={displayCurrency}
         isSubmitting={isSubmitting}
+        formatMoney={formatPosMoney}
+        rateMissing={!rateReady && displayCurrency === 'KHR'}
+        usdToKhrRate={storeCurrency.usdToKhrRate}
       />
 
       <SaleSuccessDialog
@@ -155,7 +207,7 @@ export function POSPage() {
         onClose={() => setSuccessOpen(false)}
         receipt={lastReceipt}
         onPrint={() => window.print()}
-        onNewSale={handleNewSaleComplete}
+        onNewSale={handleNewSale}
       />
 
       <ClearCartDialog
@@ -163,6 +215,9 @@ export function POSPage() {
         onClose={() => setClearOpen(false)}
         onConfirm={confirmClearCart}
       />
+
+      {/* Hidden receipt — only visible during @media print */}
+      <POSReceipt receipt={lastReceipt} />
     </POSLayout>
   )
 }

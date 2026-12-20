@@ -12,13 +12,14 @@ import { useCheckout, useCheckoutQuote, preferredAddressId } from '@/features/ch
 import { PaymentForOrder } from '@/features/payments/PaymentForOrder'
 import { fetchShippingProviders } from '@/features/shippingProviders/api'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
-import { STORE_CURRENCY } from '@/lib/api/config'
 import { ApiError, isApiError, toUserMessage } from '@/lib/api/errors'
 import { formatMoney } from '@/lib/money'
 import {
   administrativeLocationName,
+  CHECKOUT_CURRENCY,
   CHECKOUT_PAYMENT_METHOD,
   formatAddressLines,
+  type CheckoutCurrency,
   type CheckoutQuote,
   type CheckoutRequest,
   type CreateCheckoutQuoteRequest,
@@ -33,6 +34,11 @@ interface CheckoutAttempt {
 
 const CHECKOUT_ATTEMPT_STORAGE_KEY = 'clothes-ecommerce.pending-checkout'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+const CHECKOUT_CURRENCY_OPTIONS = [
+  { value: CHECKOUT_CURRENCY.USD, label: 'USD', hint: 'US dollars' },
+  { value: CHECKOUT_CURRENCY.KHR, label: 'KHR', hint: 'Cambodian riel' },
+] as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -165,6 +171,10 @@ const ReviewAndPlace = () => {
   const [paymentMethod, setPaymentMethod] = useState<
     typeof CHECKOUT_PAYMENT_METHOD[keyof typeof CHECKOUT_PAYMENT_METHOD]
   >(restoredAttempt.attempt?.quote.paymentMethod ?? CHECKOUT_PAYMENT_METHOD.ABA_PAYWAY)
+  const [currency, setCurrency] = useState<CheckoutCurrency>(() => {
+    const stored = restoredAttempt.attempt?.quote.currency
+    return stored === CHECKOUT_CURRENCY.KHR ? CHECKOUT_CURRENCY.KHR : CHECKOUT_CURRENCY.USD
+  })
   const [addressSelection, setAddressSelection] = useState<UUID | undefined>(
     restoredAttempt.attempt?.quote.addressId,
   )
@@ -221,9 +231,10 @@ const ReviewAndPlace = () => {
       addressId,
       shippingProviderId: selectedProvider.id,
       paymentMethod,
+      currency,
       couponCode: appliedCouponCode.trim() || undefined,
     }
-  }, [addressId, appliedCouponCode, canRequestQuote, paymentMethod, selectedProvider])
+  }, [addressId, appliedCouponCode, canRequestQuote, currency, paymentMethod, selectedProvider])
   const quoteKey = `${cartFingerprint}:${JSON.stringify(quoteRequest ?? null)}`
   const quoteResource = useCheckoutQuote(quoteRequest, quoteKey)
   const refetchQuote = quoteResource.refetch
@@ -557,6 +568,41 @@ const ReviewAndPlace = () => {
               {quoteError !== undefined && appliedCouponCode && <p className="mt-2 text-sm text-signal" role="alert">{toUserMessage(quoteError)}</p>}
             </section>
 
+            <section aria-labelledby="checkout-currency-heading" className="border-t border-line pt-6">
+              <h2 id="checkout-currency-heading" className="eyebrow text-ink">Currency</h2>
+              <p className="mt-2 text-xs leading-relaxed text-graphite">
+                Prices are priced in USD. KHR totals are converted from the admin-configured rate at quote time and locked into the quote.
+              </p>
+              <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
+                <legend className="sr-only">Choose a checkout currency</legend>
+                {CHECKOUT_CURRENCY_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-start gap-3 border p-4 transition-colors ${
+                      currency === option.value ? 'border-ink bg-bone' : 'border-line hover:border-graphite'
+                    } ${selectionDisabled ? 'opacity-70' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="checkout-currency"
+                      value={option.value}
+                      checked={currency === option.value}
+                      disabled={selectionDisabled}
+                      onChange={() => {
+                        setCurrency(option.value)
+                        setQuoteNotice(undefined)
+                      }}
+                      className="mt-1 size-4 shrink-0 accent-ink"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">{option.label}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-graphite">{option.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            </section>
+
             <section aria-labelledby="checkout-payment-heading" className="border-t border-line pt-6">
               <h2 id="checkout-payment-heading" className="eyebrow text-ink">Payment method</h2>
               <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -664,6 +710,17 @@ const ReviewAndPlace = () => {
                   <DefinitionRow label="Discount"><Money amount={displayedQuote.discountAmount} currency={displayedQuote.currency} /></DefinitionRow>
                   <DefinitionRow label="Total"><Money amount={displayedQuote.totalAmount} currency={displayedQuote.currency} emphasis="total" /></DefinitionRow>
                 </dl>
+                {displayedQuote.currency === CHECKOUT_CURRENCY.KHR && displayedQuote.fxRateUsdToKhr && (
+                  <p className="mt-4 text-xs leading-relaxed text-graphite">
+                    FX locked: 1 USD = {displayedQuote.fxRateUsdToKhr} KHR
+                    {displayedQuote.fxRateCapturedAt
+                      ? ` (${new Date(displayedQuote.fxRateCapturedAt).toLocaleString()})`
+                      : ''}
+                    . USD mirrors: subtotal {formatMoney(displayedQuote.subtotalUsd ?? '0.00', 'USD')}, shipping{' '}
+                    {formatMoney(displayedQuote.shippingFeeUsd ?? '0.00', 'USD')}, total{' '}
+                    {formatMoney(displayedQuote.totalAmountUsd ?? '0.00', 'USD')}.
+                  </p>
+                )}
                 {(displayedQuote.appliedCoupon || displayedQuote.appliedAutomaticPromotion) && (
                   <div className="mt-4 border-t border-line pt-3 text-[13px] text-graphite">
                     {displayedQuote.appliedCoupon && <p>Coupon applied: <span className="font-medium text-ink">{displayedQuote.appliedCoupon.name}</span></p>}
@@ -759,11 +816,11 @@ const ProviderChoice = ({
     <span className="min-w-0 flex-1">
       <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-semibold text-ink">{provider.name}</span>
-        <Money amount={provider.baseFee} currency={STORE_CURRENCY} className="font-mono text-sm" />
+        <Money amount={provider.baseFee} currency="USD" className="font-mono text-sm" />
       </span>
       {provider.description && <span className="mt-1 block text-xs text-graphite">{provider.description}</span>}
       <span className="mt-2 block text-xs text-graphite">
-        {provider.supportsCod ? 'Cash on Delivery supported' : 'Cash on Delivery not supported'}
+        {provider.supportsCod ? 'Cash on Delivery supported' : 'Cash on Delivery not supported'} · Base fee shown in USD
       </span>
     </span>
   </label>

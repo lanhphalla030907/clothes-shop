@@ -1,4 +1,3 @@
-import { formatMoney } from '@/lib/format'
 import type { CartItem } from '@/features/pos/types'
 import { POSCartItem } from './POSCartItem'
 
@@ -8,6 +7,8 @@ interface POSCartProps {
   subtotal: number
   isSubmitting: boolean
   isCartEmpty: boolean
+  displayCurrency: 'USD' | 'KHR'
+  formatMoney: (amount: number | string) => string
   onQty: (id: string, d: number) => void
   onRemove: (id: string) => void
   onCheckout: () => void
@@ -20,6 +21,8 @@ export function POSCart({
   subtotal,
   isSubmitting,
   isCartEmpty,
+  displayCurrency,
+  formatMoney,
   onQty,
   onRemove,
   onCheckout,
@@ -60,6 +63,7 @@ export function POSCart({
                 item={item}
                 onQty={onQty}
                 onRemove={onRemove}
+                formatMoney={formatMoney}
               />
             ))}
           </ul>
@@ -67,15 +71,18 @@ export function POSCart({
       </div>
 
       <div className="shrink-0 border-t border-gray-200 bg-gray-50 p-5">
-        <div className="flex items-baseline justify-between mb-4">
-          <span className="text-base font-medium text-gray-600">Total</span>
+        <div className="mb-4 flex items-baseline justify-between">
+          <div>
+            <span className="text-base font-medium text-gray-600">Total</span>
+            <p className="mt-0.5 text-[11px] text-gray-400">Prices shown in {displayCurrency}</p>
+          </div>
           <span className="text-2xl font-bold tabular-nums tracking-tight text-gray-900">
-            {formatMoney(subtotal.toFixed(2), 'USD')}
+            {formatMoney(subtotal)}
           </span>
         </div>
         <button
           onClick={onCheckout}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isCartEmpty}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gray-900 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-gray-800 disabled:opacity-50"
         >
           {isSubmitting ? (

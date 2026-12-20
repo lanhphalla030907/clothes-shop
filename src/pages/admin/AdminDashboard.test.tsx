@@ -257,7 +257,19 @@ const recentOrdersResponse: AdminOrderListResponse = {
 }
 
 const stockAlerts: StockAlertsResponse = {
-  summary: { inStock: 12, lowStock: 3, outOfStock: 2, total: 17, totalOnHand: 0, totalReserved: 0, totalAvailable: 0 },
+  summary: {
+    inStock: 12,
+    lowStock: 3,
+    outOfStock: 2,
+    total: 17,
+    totalOnHand: 0,
+    totalReserved: 0,
+    totalAvailable: 0,
+    stockPurchaseValueUsd: '0.00',
+    potentialSalesValueUsd: '0.00',
+    missingPurchaseCostCount: 0,
+    missingPurchaseCostOnHandUnits: 0,
+  },
   items: [
     {
       variantId: 'variant-1',
@@ -518,19 +530,16 @@ describe('AdminDashboard (store overview)', () => {
         expect.anything(),
       ),
     )
+    expect(collectedMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ from: '2026-10-01', to: '2026-10-31' }),
+      expect.anything(),
+    )
     expect(trendMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         from: '2026-10-01',
         to: '2026-10-31',
         granularity: 'day',
       }),
-      expect.anything(),
-    )
-    expect(collectedMock).toHaveBeenLastCalledWith(
-      {
-        from: '2026-10-01',
-        to: '2026-10-31',
-      },
       expect.anything(),
     )
     expect(orderCountsMock).toHaveBeenLastCalledWith(
@@ -540,6 +549,36 @@ describe('AdminDashboard (store overview)', () => {
       },
       expect.anything(),
     )
+  })
+
+  it('requests all-time reporting without from/to and includes full-history order counts', async () => {
+    renderPage()
+    await screen.findByRole('region', { name: 'Store summary' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'All time' }))
+
+    await waitFor(() =>
+      expect(overviewMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ allTime: true, basis: 'delivered' }),
+        expect.anything(),
+      ),
+    )
+    expect(collectedMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ allTime: true }),
+      expect.anything(),
+    )
+    expect(trendMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ allTime: true, granularity: 'month' }),
+      expect.anything(),
+    )
+
+    // Full history: no createdFrom lower bound; createdTo still anchors to "today".
+    const lastOrderCountsCall = orderCountsMock.mock.calls.at(-1)?.[0] as {
+      createdFrom?: string
+      createdTo?: string
+    }
+    expect(lastOrderCountsCall.createdFrom).toBeUndefined()
+    expect(typeof lastOrderCountsCall.createdTo).toBe('string')
   })
 
   it('shows an error with retry when the finance summary fails', async () => {

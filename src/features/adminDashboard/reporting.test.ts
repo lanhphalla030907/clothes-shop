@@ -54,6 +54,10 @@ describe('dashboard reporting helpers', () => {
       from: '2026-11-01',
       to: '2026-11-13',
     })
+    expect(periodRange('all', '2026-11-13')).toEqual({
+      from: '1970-01-01',
+      to: '2026-11-13',
+    })
   })
 
   it('adds days without letting local time shift the calendar date', () => {
@@ -88,6 +92,12 @@ describe('dashboard reporting helpers', () => {
     expect(validateReportingRange('2025-01-01', '2026-11-13')).toMatch(
       /366 days/,
     )
+  })
+
+  it('uses monthly granularity for all-time to keep charts readable', () => {
+    expect(
+      granularityForRange({ from: '2020-01-01', to: '2026-11-13' }, 'all'),
+    ).toBe('month')
   })
 
   it('turns a reporting day into exact Phnom Penh instants', () => {

@@ -35,9 +35,7 @@ const AdminSettings = lazy(() => import('@/pages/admin/settings/AdminSettings'))
 const POSPage = lazy(() => import('@/features/pos/POSPage'))
 
 export const adminRoutes: RouteObject[] = [
-  // POS is a focused workstation rather than an AdminLayout page. Keeping it
-  // outside the admin-only route also lets CASHIER accounts reach the one
-  // screen they are permitted to use.
+
   {
     path: '/admin/pos',
     Component: RequirePosAccess,

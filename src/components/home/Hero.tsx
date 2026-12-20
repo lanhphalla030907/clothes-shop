@@ -1,5 +1,7 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion, useAnimationFrame, useReducedMotion } from 'framer-motion'
+import { useStoreSettings } from '@/features/storeSettings/useStoreSettings'
+import { resolveStoreName } from '@/features/storeSettings/defaults'
 type Product = { id: string; name: string; image: string }
 
 const products: Product[] = [
@@ -31,7 +33,7 @@ function CloudBackground() {
   )
 }
 
-function BackgroundTypography() {
+function BackgroundTypography({ storeName }: { storeName: string }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-[5vh] z-10 flex w-full items-center justify-center overflow-hidden">
       <motion.h2 
@@ -40,7 +42,7 @@ function BackgroundTypography() {
         animate={{ y: 0 }}
         transition={{ duration: 1.5, ease: EASE }}
       >
-        LOMOR
+        {storeName}
       </motion.h2>
     </div>
   )
@@ -58,10 +60,12 @@ function TeeRail({ reduced, kickRef }: { reduced: boolean | null; kickRef: React
   const lastT = useRef(0)
   const moved = useRef(0)
 
-  kickRef.current = (d) => {
-    dir.current = d
-    velocity.current = d * 1500
-  }
+  useEffect(() => {
+    kickRef.current = (d) => {
+      dir.current = d
+      velocity.current = d * 1500
+    }
+  }, [kickRef])
 
   useAnimationFrame((time, delta) => {
     const box = wrap.current
@@ -198,23 +202,25 @@ function TeeRail({ reduced, kickRef }: { reduced: boolean | null; kickRef: React
 export function Hero() {
   const reduced = useReducedMotion()
   const kickRef = useRef<(d: 1 | -1) => void>(() => {})
+  const { settings } = useStoreSettings()
+  const storeName = resolveStoreName(settings.storeName)
   const words = ['FEARLESS', 'SOUL']
 
   return (
     <section className="tux-hero relative isolate flex h-svh min-h-[40rem] flex-col overflow-hidden bg-white">
       <CloudBackground />
-      <BackgroundTypography />
+      <BackgroundTypography storeName={storeName} />
 
       <header className="relative z-40 flex items-center justify-between px-[clamp(1.25rem,4vw,3.5rem)] pt-[clamp(1rem,2.4vw,2rem)]">
         <motion.a
           href="/"
-          aria-label="LOMOR home"
+          aria-label={`${storeName} home`}
           className="tux-logo inline-block -rotate-6 select-none text-[2rem] leading-none sm:text-[2.4rem]"
           initial={reduced ? false : { opacity: 0, rotate: -14, y: -10 }}
           animate={{ opacity: 1, rotate: -6, y: 0 }}
           transition={{ duration: 0.9, ease: EASE }}
         >
-          LOMOR
+          {storeName}
         </motion.a>
         <motion.nav
           aria-label="Primary"
@@ -224,7 +230,6 @@ export function Hero() {
           transition={{ duration: 0.8, delay: 0.3, ease: EASE }}
         >
           {[
-            ['New & Featured', 'New', '/new'],
             ['Men', 'Men', '/men'],
             ['Women', 'Women', '/women'],
           ].map(([long, short, href]) => (

@@ -104,7 +104,7 @@ export function PosterCarousel() {
             <Skeleton className="mt-3 h-5 w-40" />
           </div>
         </div>
-        <Skeleton className="mt-8 aspect-[16/10] w-full bg-bone sm:mt-10 sm:aspect-[16/7] lg:aspect-[16/5]" />
+        <Skeleton className="mt-8 aspect-[4/3] w-full bg-bone sm:mt-10 sm:aspect-[16/9]" />
       </section>
     )
   }
@@ -115,7 +115,7 @@ export function PosterCarousel() {
   const activeTitle = active?.title?.trim() ?? ''
 
   return (
-    <section className="container-editorial py-20">
+    <section className="container-editorial py-10">
       <Reveal>
         <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -140,7 +140,7 @@ export function PosterCarousel() {
             aria-roledescription="carousel"
             aria-label="Featured promotions"
             data-testid="poster-carousel"
-            className="group relative aspect-[16/10] overflow-hidden bg-[#f4f4f4] sm:aspect-[16/7] lg:aspect-[16/5]"
+            className="group relative overflow-hidden bg-[#f4f4f4]"
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
             onTouchStart={handleTouchStart}
@@ -149,7 +149,7 @@ export function PosterCarousel() {
             <div
               data-testid="poster-carousel-viewport"
               aria-live={paused ? 'polite' : 'off'}
-              className="flex h-full touch-pan-y"
+              className="flex touch-pan-y"
               onTransitionEnd={handleTransitionEnd}
               style={{
                 transform: `translate3d(-${trackPosition * 100}%, 0, 0)`,
@@ -172,13 +172,8 @@ export function PosterCarousel() {
                       isClone ? undefined : `${index + 1} of ${count}`
                     }
                     aria-hidden={isClone ? true : undefined}
-                    className="relative h-full w-full shrink-0"
+                    className="relative w-full shrink-0"
                   >
-                    {/* 
-                      THE FIX: 
-                      Changed back to object-cover to fill the space.
-                      Added object-center to ensure the models are in the middle, not cut off.
-                    */}
                     <SmartImage
                       src={poster.imageUrl}
                       alt={
@@ -187,7 +182,7 @@ export function PosterCarousel() {
                           : (poster.title ?? `Campaign poster ${index + 1}`)
                       }
                       priority={index === 1}
-                      className="h-full w-full object-cover object-center"
+                      className="mx-auto block h-auto max-h-[75vh] w-full object-contain object-center"
                     />
                   </div>
                 )
@@ -204,11 +199,12 @@ export function PosterCarousel() {
 
             {count > 1 && (
               <>
+                {/* Hidden on mobile, visible on desktop */}
                 <button
                   type="button"
                   aria-label="Previous poster"
                   onClick={previous}
-                  className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-ink backdrop-blur-sm transition-colors duration-300 hover:bg-ink hover:text-paper sm:left-4 sm:size-12"
+                  className="hidden sm:grid absolute top-1/2 left-4 size-12 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-ink backdrop-blur-sm transition-colors duration-300 hover:bg-ink hover:text-paper"
                 >
                   <ChevronLeft size={20} strokeWidth={1.6} aria-hidden />
                 </button>
@@ -217,7 +213,7 @@ export function PosterCarousel() {
                   type="button"
                   aria-label="Next poster"
                   onClick={next}
-                  className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-ink backdrop-blur-sm transition-colors duration-300 hover:bg-ink hover:text-paper sm:right-4 sm:size-12"
+                  className="hidden sm:grid absolute top-1/2 right-4 size-12 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-ink backdrop-blur-sm transition-colors duration-300 hover:bg-ink hover:text-paper"
                 >
                   <ChevronRight size={20} strokeWidth={1.6} aria-hidden />
                 </button>

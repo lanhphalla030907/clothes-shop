@@ -16,6 +16,7 @@ import { Panel, PanelHeader } from '@/components/account/PageHeader'
 import { ProfileSettingsForm } from '@/components/settings/ProfileSettingsForm'
 import { ChangePasswordForm } from '@/components/settings/ChangePasswordForm'
 import { AccountInformation } from '@/components/settings/AccountInformation'
+import { StoreSettingsForm } from '@/components/settings/StoreSettingsForm'
 
 type SectionId = 'account' | 'security' | 'store' | 'notifications' | 'preferences'
 
@@ -341,37 +342,10 @@ export default function AdminSettings() {
             <div className="space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">Store Settings</p>
               <p className="text-[13px] leading-relaxed text-graphite">
-                Store configuration will be managed here when backend support is available.
+                Configure your store profile, public contact details, address, and social links.
               </p>
             </div>
-            <ComingSoonPanel
-              title="Store configuration"
-              description="Central place for store identity and public contact details."
-              icon={Store}
-              note="Store settings are not implemented yet. This section is reserved for future configuration backed by the LOMOR backend, so no fake values are shown or saved here."
-              items={[
-                {
-                  label: 'Store profile',
-                  detail: 'Store name, description, and business identity used across the storefront.',
-                  icon: Store,
-                },
-                {
-                  label: 'Contact details',
-                  detail: 'Public email, phone number, and address information for customers.',
-                  icon: Globe,
-                },
-                {
-                  label: 'Branding',
-                  detail: 'Logo and visual brand assets for a consistent storefront experience.',
-                  icon: Palette,
-                },
-                {
-                  label: 'Operational defaults',
-                  detail: 'Store-level defaults that require a real configuration source before editing.',
-                  icon: Clock3,
-                },
-              ]}
-            />
+            <StoreSettingsForm />
           </SectionContent>
 
           <SectionContent id="notifications" active={activeSection === 'notifications'}>

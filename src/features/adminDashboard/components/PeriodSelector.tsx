@@ -76,7 +76,7 @@ export function PeriodSelector({
           <div>
             <p className="text-[13px] font-semibold text-ink">Reporting period</p>
             <p className="text-[12px] text-graphite" aria-live="polite">
-              {formatReportingRange(range)} · {REPORTING_TIMEZONE}
+              {formatReportingRange(range, preset)} · {REPORTING_TIMEZONE}
             </p>
           </div>
         </div>
@@ -173,7 +173,7 @@ export function PeriodSelector({
               Apply range
             </Action>
             <p className="text-[12px] text-graphite">
-              The finance API accepts ranges up to 366 days.
+              Custom ranges are limited to 366 days. Use &quot;All time&quot; for full history.
             </p>
           </div>
         </form>

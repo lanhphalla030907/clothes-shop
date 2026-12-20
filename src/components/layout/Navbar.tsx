@@ -11,12 +11,21 @@ import { useWishlistActions } from '@/features/wishlist/useWishlistActions'
 import { useUI } from '@/hooks/useUI'
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll'
 import { NotificationCenter } from '@/features/notifications/NotificationCenter'
-
-// Official shop logo from public directory
-const LOGO_SRC = '/logo.png'
+import { useStoreSettings } from '@/features/storeSettings/useStoreSettings'
+import {
+  DEFAULT_STORE_LOGO_URL,
+  resolveStoreLogoUrl,
+  resolveStoreName,
+} from '@/features/storeSettings/defaults'
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null)
+  const { settings } = useStoreSettings()
+  const storeName = resolveStoreName(settings.storeName)
+  const configuredLogoUrl = resolveStoreLogoUrl(settings.storeLogoUrl)
+  const logoSrc =
+    failedLogoUrl === configuredLogoUrl ? DEFAULT_STORE_LOGO_URL : configuredLogoUrl
   const { isMenuOpen, openMenu } = useUI()
   const { itemCount } = useCartActions()
   const { itemCount: wishlistCount } = useWishlistActions()
@@ -52,10 +61,6 @@ export function Navbar() {
             : 'pointer-events-none border-b border-transparent opacity-0'
         }`}
       >
-        {/* 
-          Added `relative` to the parent container.
-          This allows us to absolutely center the logo on mobile.
-        */}
         <div className="container-editorial relative flex h-16 items-center justify-between gap-4 sm:h-[4.5rem] lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-0">
           
           {/* LEFT CLUSTER */}
@@ -72,7 +77,6 @@ export function Navbar() {
               <Menu size={20} strokeWidth={1.6} />
             </button>
 
-            {/* Desktop Nav */}
             <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
               {navLinks.map((link) => (
                 <NavLink
@@ -103,16 +107,17 @@ export function Navbar() {
 
          
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:static lg:translate-x-0 lg:translate-y-0 lg:flex lg:justify-center z-0 lg:z-10">
-            <Link to="/" className="group flex min-h-11 shrink-0 items-center gap-2.5" aria-label="LOMOR — home">
+            <Link to="/" className="group flex min-h-11 shrink-0 items-center gap-2.5" aria-label={`${storeName} — home`}>
               <img
-                src={LOGO_SRC}
-                alt="LOMOR Logo"
+                src={logoSrc}
+                alt={`${storeName} Logo`}
+                onError={() => setFailedLogoUrl(configuredLogoUrl)}
                 className="h-17 w-auto object-contain transition-opacity duration-300 group-hover:opacity-70"
               />
+              <span className="sr-only">{storeName}</span>
             </Link>
           </div>
 
-          {/* RIGHT CLUSTER */}
           <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2 z-10">
             <NotificationCenter />
             {!isInitializing &&
@@ -169,24 +174,32 @@ export function Navbar() {
         wishlistCount={wishlistCount}
         onSignOut={signOut}
         triggerRef={menuTrigger}
+        storeName={storeName}
+        logoSrc={logoSrc}
+        onLogoError={() => setFailedLogoUrl(configuredLogoUrl)}
       />
     </>
   )
 }
 
-/** Full-bleed overlay menu — a page, not a dropdown. */
 function MobileMenu({
   isAuthenticated,
   bagCount,
   wishlistCount,
   onSignOut,
   triggerRef,
+  storeName,
+  logoSrc,
+  onLogoError,
 }: {
   isAuthenticated: boolean
   bagCount: number
   wishlistCount: number
   onSignOut: () => void
   triggerRef: RefObject<HTMLButtonElement | null>
+  storeName: string
+  logoSrc: string
+  onLogoError: () => void
 }) {
   const { isMenuOpen, closeMenu } = useUI()
   const { user, isInitializing } = useAuth()
@@ -226,12 +239,14 @@ function MobileMenu({
           className="fixed inset-0 z-[85] flex flex-col overflow-hidden bg-paper lg:hidden"
         >
           <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:h-[4.5rem]">
-            <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5" aria-label="LOMOR — home">
+            <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5" aria-label={`${storeName} — home`}>
               <img
-                src={LOGO_SRC}
-                alt="LOMOR Logo"
+                src={logoSrc}
+                alt={`${storeName} Logo`}
+                onError={onLogoError}
                 className="h-9 w-auto object-contain"
               />
+              <span className="sr-only">{storeName}</span>
             </Link>
             <button
               type="button"

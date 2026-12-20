@@ -22,14 +22,16 @@ import { useOrders } from '@/features/orders/useOrders'
 import { useWishlistActions } from '@/features/wishlist/useWishlistActions'
 import type { WishlistActions } from '@/features/wishlist/wishlistActions'
 import { useAuth } from '@/features/auth/useAuth'
-import { STORE_CURRENCY } from '@/lib/api/config'
 import { toUserMessage } from '@/lib/api/errors'
+import { formatUsdBaseMoney } from '@/lib/money'
+import { useStoreCurrencyConfig } from '@/features/storeSettings/useStoreCurrency'
 import { formatAddressLines, ORDER_STATUS } from '@/types/api'
 
 const WIDE = 'lg:col-span-2'
 
 export default function Overview() {
   const { user } = useAuth()
+  const { currency: storeCurrency, usdToKhrRate } = useStoreCurrencyConfig()
   const orders = useOrders()
   const cart = useCartActions()
   const wishlist = useWishlistActions()
@@ -282,7 +284,7 @@ export default function Overview() {
               }
             />
             <div className="p-5 sm:p-6">
-              <BagSummary cart={cart} />
+              <BagSummary cart={cart} currency={storeCurrency} usdToKhrRate={usdToKhrRate} />
             </div>
           </Panel>
 
@@ -394,7 +396,7 @@ export default function Overview() {
 }
 
 /** Bag summary — the count is the server's, never a localStorage figure. */
-const BagSummary = ({ cart }: { cart: CartActions }) => {
+const BagSummary = ({ cart, currency, usdToKhrRate }: { cart: CartActions; currency: string; usdToKhrRate: number }) => {
   if (cart.isLoading) {
     return (
       <div className="space-y-4">
@@ -433,7 +435,7 @@ const BagSummary = ({ cart }: { cart: CartActions }) => {
         {lineCount === 1 ? 'line' : 'lines'}.
       </p>
       <div className="mt-4 border-t border-line-soft pt-3">
-        <Money amount={cart.cart?.subtotal ?? '0.00'} currency={STORE_CURRENCY} />
+        <span className="text-[14px] tabular-nums text-ink">{formatUsdBaseMoney(cart.cart?.subtotal ?? '0.00', currency, usdToKhrRate)}</span>
         <p className="mt-1 text-[12px] leading-relaxed text-graphite">
           Subtotal. Shipping is priced at checkout.
         </p>

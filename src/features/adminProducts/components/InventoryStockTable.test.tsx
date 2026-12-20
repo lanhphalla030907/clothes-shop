@@ -49,6 +49,10 @@ const makeList = (
     totalOnHand: 0,
     totalReserved: 0,
     totalAvailable: 0,
+    stockPurchaseValueUsd: '0.00',
+    potentialSalesValueUsd: '0.00',
+    missingPurchaseCostCount: 0,
+    missingPurchaseCostOnHandUnits: 0,
   },
   items,
   pagination: {

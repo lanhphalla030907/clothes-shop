@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Action } from '@/components/ui/Action'
-import { AdminBadge } from '@/components/admin/AdminBadge'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { AdminCard, AdminCardHeader } from '@/components/admin/AdminCard'
 import { EmptyState, ErrorState } from '@/components/account/States'
@@ -18,9 +17,7 @@ import {
   useAdminProducts,
 } from '@/features/adminProducts/useAdminProducts'
 import { fetchOrderStatusCounts, fetchRecentOrders } from '@/features/adminDashboard/api'
-import { fetchStockAlerts } from '@/features/adminDashboard/api'
 import { BestSellersPanel } from '@/features/adminDashboard/components/BestSellersPanel'
-import { InventorySummary } from '@/features/adminDashboard/components/InventorySummary'
 import { KpiGrid } from '@/features/adminDashboard/components/KpiGrid'
 import { OrderStatusOverview } from '@/features/adminDashboard/components/OrderStatusOverview'
 import { PaymentBreakdownDonut } from '@/features/adminDashboard/components/PaymentBreakdownDonut'
@@ -36,51 +33,52 @@ import {
   toReportingStartTimestamp,
 } from '@/features/adminDashboard/reporting'
 import { toUserMessage } from '@/lib/api/errors'
-import type { StockAlertsResponse } from '@/types/api'
 
 export default function AdminDashboard() {
   const filters = useDashboardFilters()
-  const granularity = granularityForRange(filters.range)
-  const createdFrom = toReportingStartTimestamp(filters.range.from)
+  const granularity = granularityForRange(filters.range, filters.preset)
+  // "All time" start is resolved by the backend from real recorded activity.
+  // We omit createdFrom so order-status counts include full history; createdTo anchors to today.
+  const createdFrom = filters.allTime ? undefined : toReportingStartTimestamp(filters.range.from)
   const createdTo = toReportingEndTimestamp(filters.range.to)
+  const rangeQuery = filters.allTime
+    ? { allTime: true as const }
+    : { from: filters.range.from, to: filters.range.to }
 
   const finance = useAsyncResource(
     (signal) =>
       fetchFinanceOverview(
         {
-          from: filters.range.from,
-          to: filters.range.to,
+          ...rangeQuery,
           basis: 'delivered',
         },
         signal,
       ),
-    [filters.range.from, filters.range.to],
+    [filters.allTime, filters.range.from, filters.range.to],
   )
 
   const collected = useAsyncResource(
     (signal) =>
       fetchFinanceCollectedRevenue(
         {
-          from: filters.range.from,
-          to: filters.range.to,
+          ...rangeQuery,
         },
         signal,
       ),
-    [filters.range.from, filters.range.to],
+    [filters.allTime, filters.range.from, filters.range.to],
   )
 
   const trend = useAsyncResource(
     (signal) =>
       fetchFinanceRevenueTrend(
         {
-          from: filters.range.from,
-          to: filters.range.to,
+          ...rangeQuery,
           basis: 'delivered',
           granularity,
         },
         signal,
       ),
-    [filters.range.from, filters.range.to, granularity],
+    [filters.allTime, filters.range.from, filters.range.to, granularity],
   )
 
   const orderCounts = useAsyncResource(
@@ -100,11 +98,6 @@ export default function AdminDashboard() {
 
   const products = useAdminProducts({})
   const bestSellers = useAdminBestSellers(6)
-
-  const stock = useAsyncResource<StockAlertsResponse>(
-    (signal) => fetchStockAlerts({ page: 1, limit: 10, status: 'alerts' }, signal),
-    [],
-  )
 
   const cashRows = finance.data?.cashByCurrency ?? []
   const collectedRows = collected.data?.byCurrency ?? []
@@ -143,10 +136,10 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <AdminPageHeader
         eyebrow="Store"
-        title="Store Overview"
+        title="Dashboard Overview"
         description="Your store performance at a glance. Monitor sales, orders, payments, customers, and operations."
         action={
           <Action to="/admin/products/overview" variant="outline" size="sm">
@@ -183,14 +176,12 @@ export default function AdminDashboard() {
         customersLoading={customers.isLoading}
         productsLoading={products.isLoading}
       />
-
-      {/* Sales Trend + Best Sellers (Left) | Payment Breakdown (Right) */}
       <div className="grid gap-6 xl:grid-cols-3 items-start">
         <div className="xl:col-span-2 space-y-6 min-w-0">
           <AdminCard>
             <AdminCardHeader
               title="Sales & orders trend"
-              description={`Net revenue and order count for ${formatReportingRange(filters.range)}.`}
+              description={`Net revenue and order count for ${formatReportingRange(filters.range, filters.preset)}.`}
               action={
                 availableCurrencies.length > 1 ? (
                   <div

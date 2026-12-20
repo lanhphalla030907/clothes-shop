@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Minus, Plus } from 'lucide-react'
+import { DEFAULT_STORE_CURRENCY } from '@/features/storeSettings/defaults'
 import { formatMoney } from '@/lib/money'
 import { ORDER_STATUS, type OrderStatus } from '@/types/api'
 
@@ -11,6 +12,9 @@ import { ORDER_STATUS, type OrderStatus } from '@/types/api'
 /**
  * An amount as the server sent it. Never a prop the client computed — `amount` is
  * the exact string from the response and the currency comes from the same payload.
+ *
+ * IMPORTANT: for historical transactions (orders/payments/receipts/COD/finance),
+ * pass the record currency. Do not swap this to the current store setting.
  */
 type MoneyProps = {
   amount: string
@@ -20,7 +24,12 @@ type MoneyProps = {
   emphasis?: 'default' | 'total'
 }
 
-export const Money = ({ amount, currency = 'USD', className = '', emphasis = 'default' }: MoneyProps) => (
+export const Money = ({
+  amount,
+  currency = DEFAULT_STORE_CURRENCY,
+  className = '',
+  emphasis = 'default',
+}: MoneyProps) => (
   <span
     className={`${
       emphasis === 'total'

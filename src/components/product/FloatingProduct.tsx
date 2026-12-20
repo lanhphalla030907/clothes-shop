@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Plate } from './ProductStates'
-import { STORE_CURRENCY } from '@/lib/api/config'
-import { formatMoney } from '@/lib/money'
+import { formatUsdBaseMoney } from '@/lib/money'
+import { useStoreCurrencyConfig } from '@/features/storeSettings/useStoreCurrency'
 import type { CataloguePiece } from '@/types'
 
 interface FloatingProductProps {
@@ -12,6 +12,7 @@ interface FloatingProductProps {
 }
 
 export function FloatingProduct({ piece, variant = 'rail' }: FloatingProductProps) {
+  const { currency, usdToKhrRate } = useStoreCurrencyConfig()
   const isHero = variant === 'hero'
 
   return (
@@ -28,7 +29,7 @@ export function FloatingProduct({ piece, variant = 'rail' }: FloatingProductProp
         <Link
           to={`/product/${piece.id}`}
           className="block pt-6"
-          aria-label={`${piece.name} — ${formatMoney(piece.price, STORE_CURRENCY)}`}
+          aria-label={`${piece.name} — ${formatUsdBaseMoney(piece.price, currency, usdToKhrRate)}`}
         >
           <div className="relative aspect-[4/5] w-full overflow-hidden border border-line bg-[#f4f4f4] shadow-[0_1px_2px_rgba(11,11,11,0.04)] transition-shadow duration-700 ease-editorial group-hover/piece:shadow-[0_28px_60px_-24px_rgba(11,11,11,0.35)]">
             <Plate
@@ -53,7 +54,7 @@ export function FloatingProduct({ piece, variant = 'rail' }: FloatingProductProp
                   </p>
                 </div>
                 <span className="flex shrink-0 items-center gap-0.5 font-mono text-[10px] text-paper tabular-nums lg:gap-1 lg:text-[11px]">
-                  {formatMoney(piece.price, STORE_CURRENCY)}
+                  {formatUsdBaseMoney(piece.price, currency, usdToKhrRate)}
                   <ArrowUpRight size={10} strokeWidth={1.5} className="lg:hidden" />
                   <ArrowUpRight size={12} strokeWidth={1.5} className="hidden lg:block" />
                 </span>

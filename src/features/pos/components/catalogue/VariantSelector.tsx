@@ -1,13 +1,13 @@
 import { X, Check, Package, Minus, Plus } from 'lucide-react'
-import { useState, useMemo } from 'react'
-import { formatMoney } from '@/lib/format'
+import { useState } from 'react'
 import type { PosProduct, PosVariantItem } from '@/features/pos/types'
 
 interface VariantSelectorProps {
   isOpen: boolean
   onClose: () => void
   onSelect: (variant: PosVariantItem, quantity?: number) => void
-  product: PosProduct
+  product: PosProduct | null
+  formatMoney: (amount: number | string) => string
 }
 
 interface SelectionState {
@@ -18,12 +18,14 @@ interface SelectionState {
 
 const EMPTY_OPTIONS: Record<string, string> = {}
 
-export function VariantSelector({ isOpen, onClose, onSelect, product }: VariantSelectorProps) {
+export function VariantSelector({ isOpen, onClose, onSelect, product, formatMoney }: VariantSelectorProps) {
   const [selection, setSelection] = useState<SelectionState>(() => ({
-    productId: product.productId,
+    productId: product?.productId ?? '',
     optionValues: {},
     quantity: 1,
   }))
+
+  if (!isOpen || !product) return null
 
   // A product switch must not carry the previous product's option picks or
   // quantity over. The selection is keyed by product id, so rendering a new
@@ -58,39 +60,29 @@ export function VariantSelector({ isOpen, onClose, onSelect, product }: VariantS
     })
   }
 
-  const allOptionsSelected = useMemo(
-    () => product.optionNames.every((optionName) => selectedOptionValues[optionName] !== undefined),
-    [product.optionNames, selectedOptionValues],
-  )
+  const allOptionsSelected = product.optionNames.every((optionName) => selectedOptionValues[optionName] !== undefined)
 
   // Check if a variant matches the currently selected option values
-  const matchesSelection = useMemo(
-    () =>
-      (variant: PosVariantItem): boolean => {
-        for (const [optionName, selectedValue] of Object.entries(selectedOptionValues)) {
-          const variantOption = variant.options.find((option) => option.optionName === optionName)
-          if (!variantOption || variantOption.optionValue !== selectedValue) {
-            return false
-          }
-        }
-        return true
-      },
-    [selectedOptionValues],
-  )
+  const matchesSelection = (variant: PosVariantItem): boolean => {
+    for (const [optionName, selectedValue] of Object.entries(selectedOptionValues)) {
+      const variantOption = variant.options.find((option) => option.optionName === optionName)
+      if (!variantOption || variantOption.optionValue !== selectedValue) {
+        return false
+      }
+    }
+    return true
+  }
 
   // Find variants that match current selection
-  const matchingVariants = useMemo(
-    () => product.variants.filter(matchesSelection),
-    [product.variants, matchesSelection],
-  )
+  const matchingVariants = product.variants.filter(matchesSelection)
 
-  const exactMatch = useMemo(() => {
+  const exactMatch = (() => {
     if (product.variants.length === 0) return undefined
     if (product.variants.length === 1) return product.variants[0]
     if (product.optionNames.length === 0) return undefined
     if (!allOptionsSelected) return undefined
     return matchingVariants[0]
-  }, [allOptionsSelected, matchingVariants, product.optionNames.length, product.variants])
+  })()
 
   const handleAddToCart = () => {
     if (exactMatch) {
@@ -99,18 +91,16 @@ export function VariantSelector({ isOpen, onClose, onSelect, product }: VariantS
     }
   }
 
-  if (!isOpen) return null
-
   const hasVariants = product.variants.length > 0
 
   const addLabel = !hasVariants
     ? 'Add to sale'
     : exactMatch
       ? exactMatch.available > 0
-        ? `Add to sale · ${formatMoney(exactMatch.price, 'USD')}`
+        ? `Add to sale · ${formatMoney(exactMatch.price)}`
         : 'Out of stock'
       : product.optionNames.length === 0
-        ? `Add to sale · ${formatMoney(product.minPrice, 'USD')}`
+        ? `Add to sale · ${formatMoney(product.minPrice)}`
         : 'Select all options to add'
 
   return (
@@ -145,14 +135,6 @@ export function VariantSelector({ isOpen, onClose, onSelect, product }: VariantS
                   src={product.productImage}
                   alt={product.productName}
                   className="size-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    const parent = e.currentTarget.parentElement;
-                    if (parent) {
-                      parent.classList.add('flex', 'items-center', 'justify-center', 'text-gray-400');
-                      parent.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
-                    }
-                  }}
                 />
               ) : (
                 <div className="flex size-full items-center justify-center text-gray-400">
@@ -164,8 +146,8 @@ export function VariantSelector({ isOpen, onClose, onSelect, product }: VariantS
               <h3 className="text-base font-bold text-gray-900">{product.productName}</h3>
               <p className="text-base font-semibold tabular-nums text-gray-900 mt-1">
                 {product.minPrice === product.maxPrice
-                  ? formatMoney(product.minPrice, 'USD')
-                  : `${formatMoney(product.minPrice, 'USD')} – ${formatMoney(product.maxPrice, 'USD')}`}
+                  ? formatMoney(product.minPrice)
+                  : `${formatMoney(product.minPrice)} – ${formatMoney(product.maxPrice)}`}
               </p>
               <p className="text-sm text-gray-500 mt-1">
                 {product.variantCount} variant{product.variantCount !== 1 ? 's' : ''} ·{' '}
@@ -246,7 +228,7 @@ export function VariantSelector({ isOpen, onClose, onSelect, product }: VariantS
                     </div>
                     <div className="flex items-center gap-3 text-right">
                       <span className="text-sm font-semibold tabular-nums text-gray-900">
-                        {formatMoney(variant.price, 'USD')}
+                        {formatMoney(variant.price)}
                       </span>
                       <span
                         className={`text-xs font-medium tabular-nums ${
@@ -262,42 +244,47 @@ export function VariantSelector({ isOpen, onClose, onSelect, product }: VariantS
             </div>
           )}
 
-          {/* Quantity Selector (Only if exact match found and in stock) */}
-          {exactMatch && exactMatch.available > 0 && (
-            <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-              <span className="text-sm font-medium text-gray-700">Quantity</span>
-              <div className="flex items-center rounded-lg border border-gray-200 bg-gray-50">
-                <button
-                  type="button"
-                  onClick={() => changeQuantity(-1, exactMatch.available)}
-                  disabled={quantity === 1}
-                  className="grid size-9 place-items-center text-gray-500 hover:bg-gray-200 hover:text-gray-900 disabled:opacity-30 rounded-l-lg transition-colors"
-                  aria-label="Decrease quantity"
-                >
-                  <Minus size={16} strokeWidth={2.5} />
-                </button>
-                <span className="w-10 text-center text-sm font-semibold tabular-nums text-gray-900">
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => changeQuantity(1, exactMatch.available)}
-                  disabled={quantity >= exactMatch.available}
-                  className="grid size-9 place-items-center text-gray-500 hover:bg-gray-200 hover:text-gray-900 disabled:opacity-30 rounded-r-lg transition-colors"
-                  aria-label="Increase quantity"
-                >
-                  <Plus size={16} strokeWidth={2.5} />
-                </button>
-              </div>
+          {/* Quantity Selector */}
+          <div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
+            <label className="text-sm font-semibold text-gray-900">Quantity</label>
+            <div className="flex items-center rounded-lg border border-gray-200 bg-white shadow-sm">
+              <button
+                type="button"
+                onClick={() => changeQuantity(-1, exactMatch?.available ?? 99)}
+                disabled={quantity <= 1}
+                className="grid size-10 place-items-center text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-l-lg disabled:opacity-30 transition-colors"
+              >
+                <Minus size={16} strokeWidth={2} />
+              </button>
+              <span className="w-12 text-center text-sm font-semibold tabular-nums text-gray-900">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => changeQuantity(1, exactMatch?.available ?? 99)}
+                disabled={quantity >= (exactMatch?.available ?? 99)}
+                className="grid size-10 place-items-center text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-r-lg disabled:opacity-30 transition-colors"
+              >
+                <Plus size={16} strokeWidth={2} />
+              </button>
             </div>
-          )}
+          </div>
+        </div>
 
-          {/* Action button */}
+        {/* Footer Actions */}
+        <div className="flex gap-3 border-t border-gray-100 bg-gray-50 px-6 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-12 flex-1 rounded-xl border border-gray-300 bg-white text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
           <button
             type="button"
             onClick={handleAddToCart}
-            disabled={!exactMatch || (exactMatch && exactMatch.available <= 0)}
-            className="w-full h-12 rounded-xl bg-gray-900 text-base font-semibold text-white shadow-sm transition-colors hover:bg-gray-800 disabled:opacity-50"
+            disabled={!exactMatch || exactMatch.available <= 0}
+            className="h-12 flex-[2] rounded-xl bg-gray-900 text-sm font-semibold text-white shadow-sm hover:bg-gray-800 disabled:opacity-50 transition-colors"
           >
             {addLabel}
           </button>

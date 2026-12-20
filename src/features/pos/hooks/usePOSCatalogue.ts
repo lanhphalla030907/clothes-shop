@@ -6,8 +6,8 @@ import type { PosVariantsResponse, PosProduct, PosVariantQuery } from '../types'
 const SEARCH_DEBOUNCE_MS = 200
 const PAGE_SIZE = 30
 
-const requestKeyFor = (query: string, page: number, reloadToken: number) =>
-  `${reloadToken}:${page}:${query}`
+const requestKeyFor = (query: string, categoryId: string, page: number, reloadToken: number) =>
+  `${reloadToken}:${page}:${categoryId}:${query}`
 
 interface CatalogueState {
   requestKey: string
@@ -26,7 +26,9 @@ export interface UsePOSCatalogueReturn {
   }
   searchQuery: string
   debouncedQuery: string
+  categoryId: string
   setSearchQuery: (query: string) => void
+  setCategoryId: (categoryId: string) => void
   setPage: (page: number) => void
   refresh: () => void
 }
@@ -34,78 +36,98 @@ export interface UsePOSCatalogueReturn {
 export function usePOSCatalogue(initialQuery?: PosVariantQuery): UsePOSCatalogueReturn {
   const [searchQuery, setSearchQuery] = useState(initialQuery?.query ?? '')
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery?.query ?? '')
+  const [categoryId, setCategoryIdState] = useState(initialQuery?.categoryId ?? '')
   const [page, setPage] = useState(initialQuery?.page ?? 1)
   const [reloadToken, setReloadToken] = useState(0)
-  const [catalogueState, setCatalogueState] = useState<CatalogueState>({
-    requestKey: '',
+  const [catalogueState, setCatalogueState] = useState<CatalogueState>(() => ({
+    requestKey: requestKeyFor(initialQuery?.query ?? '', initialQuery?.categoryId ?? '', initialQuery?.page ?? 1, 0),
     data: null,
     error: null,
-  })
+  }))
 
-  const requestKey = requestKeyFor(debouncedQuery, page, reloadToken)
-  // While a newer request is in flight the previous response is stale, so the
-  // catalogue reports itself as loading instead of rendering outdated stock.
-  const isLoading = catalogueState.requestKey !== requestKey
-  const catalogue = catalogueState.data
-  const error = isLoading ? null : catalogueState.error
-
-  // Debounce search and always return to the first page for a new term.
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedQuery(searchQuery)
-      setPage(1)
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery((current) => {
+        if (current === searchQuery) {
+          return current
+        }
+        setPage(1)
+        return searchQuery
+      })
     }, SEARCH_DEBOUNCE_MS)
-    return () => clearTimeout(timeout)
+
+    return () => window.clearTimeout(timer)
   }, [searchQuery])
 
-  // Fetch products. `reloadToken` lets callers refresh after a sale changed
-  // stock without discarding the current search or page.
+  const setCategoryId = useCallback((next: string) => {
+    setCategoryIdState((current) => {
+      if (current === next) return current
+      setPage(1)
+      return next
+    })
+  }, [])
+
+  const requestKey = useMemo(
+    () => requestKeyFor(debouncedQuery, categoryId, page, reloadToken),
+    [debouncedQuery, categoryId, page, reloadToken],
+  )
+
   useEffect(() => {
-    const controller = new AbortController()
+    const abortController = new AbortController()
     let active = true
-    const key = requestKeyFor(debouncedQuery, page, reloadToken)
 
     fetchPosVariants(
-      { query: debouncedQuery || undefined, page, limit: PAGE_SIZE },
-      controller.signal,
+      {
+        query: debouncedQuery,
+        categoryId: categoryId || undefined,
+        page,
+        limit: PAGE_SIZE,
+      },
+      abortController.signal,
     )
-      .then((data) => {
+      .then((payload) => {
         if (!active) return
-        setCatalogueState({ requestKey: key, data, error: null })
+        setCatalogueState({ requestKey, data: payload, error: null })
       })
       .catch((err: unknown) => {
-        if (!active) return
-        if (err instanceof Error && err.name === 'AbortError') return
-        setCatalogueState({ requestKey: key, data: null, error: 'Failed to load products' })
+        if (!active || err instanceof DOMException) return
+        setCatalogueState({
+          requestKey,
+          data: null,
+          error: err instanceof Error ? err.message : 'Failed to load products.',
+        })
       })
 
     return () => {
       active = false
-      controller.abort()
+      abortController.abort()
     }
-  }, [debouncedQuery, page, reloadToken])
+  }, [requestKey, debouncedQuery, categoryId, page])
 
+  const currentData = catalogueState.requestKey === requestKey ? catalogueState.data : null
   const products = useMemo(
-    () => (catalogue ? groupAndFinalizeVariants(catalogue.items) : []),
-    [catalogue],
+    () => (currentData ? groupAndFinalizeVariants(currentData.items) : []),
+    [currentData],
   )
 
   const refresh = useCallback(() => {
-    setReloadToken((token) => token + 1)
+    setReloadToken((prev) => prev + 1)
   }, [])
 
   return {
     products,
-    isLoading,
-    error,
+    isLoading: catalogueState.requestKey !== requestKey,
+    error: catalogueState.requestKey === requestKey ? catalogueState.error : null,
     pagination: {
       page,
-      totalPages: catalogue?.pagination.totalPages ?? 1,
-      totalItems: catalogue?.pagination.total ?? 0,
+      totalPages: currentData?.pagination.totalPages ?? 0,
+      totalItems: currentData?.pagination.total ?? 0,
     },
     searchQuery,
     debouncedQuery,
+    categoryId,
     setSearchQuery,
+    setCategoryId,
     setPage,
     refresh,
   }

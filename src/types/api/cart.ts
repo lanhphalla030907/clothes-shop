@@ -18,6 +18,12 @@ export interface CartLineVariant {
   options: VariantOption[]
 }
 
+/** The one product image a bag line renders as its thumbnail. */
+export interface CartLineImage {
+  imageUrl: string
+  altText: string | null
+}
+
 /** Catalogue facts about the product the line's variant belongs to. */
 export interface CartLineProduct {
   id: UUID
@@ -26,6 +32,8 @@ export interface CartLineProduct {
   basePrice: MoneyString
   status: string
   isActive: boolean
+  /** Primary image, falling back to the earliest by display order; null if none. */
+  image: CartLineImage | null
 }
 
 export interface CartLine {

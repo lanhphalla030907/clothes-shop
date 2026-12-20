@@ -15,6 +15,7 @@ const Success = lazy(() => import('@/pages/public/Success'))
 const About = lazy(() => import('@/pages/public/About'))
 const Login = lazy(() => import('@/pages/public/Login'))
 const Register = lazy(() => import('@/pages/public/Register'))
+const Contact = lazy(() => import('@/pages/public/Contact'))
 const VerifyEmail = lazy(() => import('@/pages/public/VerifyEmail'))
 const ForgotPassword = lazy(() => import('@/pages/public/ForgotPassword'))
 const ResetPassword = lazy(() => import('@/pages/public/ResetPassword'))
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
       { path: '/about', Component: About },
       { path: '/login', Component: Login },
       { path: '/register', Component: Register },
+      { path: '/contact', Component: Contact },
       { path: '/verify-email', Component: VerifyEmail },
       { path: '/forgot-password', Component: ForgotPassword },
       { path: '/reset-password', Component: ResetPassword },

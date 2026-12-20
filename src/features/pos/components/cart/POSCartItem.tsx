@@ -1,4 +1,3 @@
-import { formatMoney } from '@/lib/format'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import type { CartItem } from '@/features/pos/types'
 
@@ -6,9 +5,10 @@ interface POSCartItemProps {
   item: CartItem
   onQty: (id: string, d: number) => void
   onRemove: (id: string) => void
+  formatMoney: (amount: number | string) => string
 }
 
-export function POSCartItem({ item, onQty, onRemove }: POSCartItemProps) {
+export function POSCartItem({ item, onQty, onRemove, formatMoney }: POSCartItemProps) {
   const total = Number(item.variant.price) * item.quantity
   const max = item.quantity >= item.variant.available
 
@@ -61,7 +61,7 @@ export function POSCartItem({ item, onQty, onRemove }: POSCartItemProps) {
             </button>
           </div>
           <span className="text-sm font-bold tabular-nums text-gray-900">
-            {formatMoney(total.toFixed(2), 'USD')}
+            {formatMoney(total)}
           </span>
         </div>
       </div>

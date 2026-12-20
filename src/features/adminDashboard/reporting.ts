@@ -29,7 +29,7 @@ export const REPORTING_TIMEZONE = 'Asia/Phnom_Penh'
 const REPORTING_UTC_OFFSET_MS = 7 * 60 * 60 * 1000
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 
-export type DashboardPeriodPreset = 'today' | '7d' | '30d' | 'month' | 'custom'
+export type DashboardPeriodPreset = 'today' | '7d' | '30d' | '90d' | 'month' | 'year' | 'custom' | 'all'
 
 export type ReportingRange = {
   /** Inclusive calendar date, `YYYY-MM-DD`, in the reporting timezone. */
@@ -45,7 +45,10 @@ export const DASHBOARD_PERIOD_PRESETS: ReadonlyArray<{
   { value: 'today', label: 'Today' },
   { value: '7d', label: 'Last 7 days' },
   { value: '30d', label: 'Last 30 days' },
+  { value: '90d', label: 'Last 90 days' },
   { value: 'month', label: 'This month' },
+  { value: 'year', label: 'This year' },
+  { value: 'all', label: 'All time' },
 ]
 
 export const DEFAULT_DASHBOARD_PERIOD: Exclude<
@@ -59,8 +62,11 @@ export const isDashboardPeriodPreset = (
   value === 'today' ||
   value === '7d' ||
   value === '30d' ||
+  value === '90d' ||
   value === 'month' ||
-  value === 'custom'
+  value === 'year' ||
+  value === 'custom' ||
+  value === 'all'
 
 /** Today's calendar date in the reporting timezone, as the finance API defines it. */
 export const reportingToday = (now: Date = new Date()): string =>
@@ -89,9 +95,17 @@ export const periodRange = (
       return { from: today, to: today }
     case '7d':
       return { from: addCalendarDays(today, -6), to: today }
+    case '30d':
+      return { from: addCalendarDays(today, -29), to: today }
+    case '90d':
+      return { from: addCalendarDays(today, -89), to: today }
     case 'month':
       return { from: `${today.slice(0, 7)}-01`, to: today }
-    case '30d':
+    case 'year':
+      return { from: `${today.slice(0, 4)}-01-01`, to: today }
+    case 'all':
+      // Placeholder start; backend resolves real start from recorded business activity.
+      return { from: '1970-01-01', to: today }
     default:
       return { from: addCalendarDays(today, -29), to: today }
   }
@@ -113,7 +127,9 @@ export const inclusiveDays = (range: ReportingRange): number => {
  */
 export const granularityForRange = (
   range: ReportingRange,
+  preset?: DashboardPeriodPreset,
 ): FinanceTrendGranularity => {
+  if (preset === 'all') return 'month'
   const days = inclusiveDays(range)
   if (days <= 31) return 'day'
   if (days <= 120) return 'week'
@@ -138,8 +154,13 @@ export const toReportingStartTimestamp = (date: string): string =>
 export const toReportingEndTimestamp = (date: string): string =>
   new Date(`${date}T23:59:59.999+07:00`).toISOString()
 
-export const formatReportingRange = (range: ReportingRange): string =>
-  `${formatCalendarLabel(range.from)} – ${formatCalendarLabel(range.to)}`
+export const formatReportingRange = (
+  range: ReportingRange,
+  preset?: DashboardPeriodPreset,
+): string =>
+  preset === 'all'
+    ? `All time (through ${formatCalendarLabel(range.to)})`
+    : `${formatCalendarLabel(range.from)} – ${formatCalendarLabel(range.to)}`
 
 /** A percentage of a collected total, never a share of a client-computed sum. */
 export const formatShare = (part: number, total: number): string => {

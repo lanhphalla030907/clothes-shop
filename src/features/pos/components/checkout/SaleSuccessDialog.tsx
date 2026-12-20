@@ -44,6 +44,7 @@ export function SaleSuccessDialog({
             <p className="text-3xl font-bold tabular-nums tracking-tight text-gray-900">
               {formatMoney(receipt.totalAmount, receipt.currency)}
             </p>
+            <p className="mt-1 text-xs text-gray-500">Currency: {receipt.currency}</p>
           </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-gray-50 p-4 text-sm ring-1 ring-gray-200">
@@ -103,22 +104,12 @@ export function SaleSuccessDialog({
             onClick={() => { onPrint(); onClose() }}
             className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 9V2h12v7" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5" />
-              <path d="M18 18h2a2 2 0 0 0 2-2v-5" />
-              <rect width="12" height="12" x="6" y="14" rx="2" />
-            </svg>
             Print Receipt
           </button>
           <button
             onClick={() => { onNewSale(); onClose() }}
             className="h-11 flex-1 rounded-lg bg-gray-900 text-sm font-semibold text-white shadow-sm hover:bg-gray-800"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-            </svg>
             New Sale
           </button>
         </div>

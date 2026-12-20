@@ -35,7 +35,6 @@ export function CategorySection() {
   const scrollBy = (direction: 'left' | 'right') => {
     const el = scrollRef.current
     if (!el) return
-    // Scroll by ~one card width so it feels natural
     const firstCard = el.firstElementChild as HTMLElement | null
     const amount = firstCard ? firstCard.offsetWidth + 16 : el.clientWidth * 0.8
     el.scrollBy({ left: direction === 'right' ? amount : -amount, behavior: 'smooth' })
@@ -44,7 +43,7 @@ export function CategorySection() {
   const scrollButtonClass =
     'flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-line bg-paper text-ink transition-colors duration-300 hover:bg-ink hover:text-paper disabled:opacity-30 disabled:pointer-events-none'
 
-  // Shared card width: 2 on mobile, 3 on sm, 4 on md, 5 on lg
+  // 2 on mobile, 3 on sm, 4 on md, 5 on lg
   const cardWidthClass =
     'w-[calc((100%-1*1rem)/2)] sm:w-[calc((100%-2*1.25rem)/3)] md:w-[calc((100%-3*1.5rem)/4)] lg:w-[calc((100%-4*1.5rem)/5)] shrink-0 snap-start'
 
@@ -87,7 +86,8 @@ export function CategorySection() {
     return null
   }
 
-  const needsScroll = active.length > 5
+  // ✅ Fixed: show arrows whenever there are more items than fit on mobile (2 per row)
+  const needsScroll = active.length > 2
 
   return (
     <section className="container-editorial pt-20">
@@ -104,8 +104,9 @@ export function CategorySection() {
               category
             </h2>
           </div>
+
           <div className="flex items-center justify-between gap-4 self-stretch sm:self-auto sm:justify-end">
-            {/* Arrows — visible on ALL breakpoints now */}
+            {/* Arrows visible on every breakpoint when there's overflow */}
             {needsScroll && (
               <div className="flex items-center gap-2">
                 <button
@@ -116,7 +117,13 @@ export function CategorySection() {
                   disabled={!canScrollLeft}
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-                    <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                      d="M10 3L5 8l5 5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </button>
                 <button
@@ -127,7 +134,13 @@ export function CategorySection() {
                   disabled={!canScrollRight}
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-                    <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path
+                      d="M6 3l5 5-5 5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </button>
               </div>
@@ -150,13 +163,8 @@ export function CategorySection() {
           {active.map((category, index) => (
             <div key={category.id} className={cardWidthClass}>
               <Reveal delay={index * 0.08}>
-                <Link
-                  to={`/shop?category=${category.slug}`}
-                  className="group/category block"
-                >
-                  <div
-                    className={`relative aspect-[4/5] overflow-hidden bg-[#f4f4f4] rounded-sm group-hover/category:scale-[1.02] transition-transform duration-500 ease-editorial`}
-                  >
+                <Link to={`/shop?category=${category.slug}`} className="group/category block">
+                  <div className="relative aspect-[4/5] overflow-hidden bg-[#f4f4f4] rounded-sm group-hover/category:scale-[1.02] transition-transform duration-500 ease-editorial">
                     {category.imageUrl !== null && category.imageUrl !== undefined ? (
                       <SmartImage
                         src={category.imageUrl}

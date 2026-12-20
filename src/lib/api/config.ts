@@ -76,6 +76,8 @@ export const API = {
   adminPromotions: '/admin/promotions',
   adminNextDrops: '/admin/next-drops',
   nextDropsActive: '/next-drops/active',
+  adminStoreSettings: '/admin/store-settings',
+  publicStoreSettings: '/store-settings/public',
   deliveryManager: '/delivery/manager',
   deliveryStaff: '/delivery/staff',
   adminCodReconciliation: '/admin/cod-reconciliation',

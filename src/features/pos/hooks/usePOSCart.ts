@@ -1,13 +1,11 @@
 import { useState, useCallback, useMemo } from 'react'
 import { useFeedback } from '@/context/feedbackContext'
 import type { CartItem, PosVariantItem } from '../types'
-import { formatMoney } from '@/lib/format'
 
 export interface UsePOSCartReturn {
   cart: CartItem[]
   itemCount: number
   subtotal: number
-  formattedSubtotal: string
   addToCart: (variant: PosVariantItem, quantity?: number) => void
   updateQuantity: (variantId: string, delta: number) => void
   removeFromCart: (variantId: string) => void
@@ -23,10 +21,6 @@ export function usePOSCart(): UsePOSCartReturn {
   const subtotal = useMemo(
     () => cart.reduce((sum, item) => sum + Number(item.variant.price) * item.quantity, 0),
     [cart],
-  )
-  const formattedSubtotal = useMemo(
-    () => formatMoney(subtotal.toFixed(2), 'USD'),
-    [subtotal],
   )
   const isCartEmpty = cart.length === 0
 
@@ -104,7 +98,6 @@ export function usePOSCart(): UsePOSCartReturn {
     cart,
     itemCount,
     subtotal,
-    formattedSubtotal,
     addToCart,
     updateQuantity,
     removeFromCart,

@@ -5,6 +5,7 @@ import type {
   CartItem,
   PosPaymentConfirmation,
   PosPaymentMethod,
+  PosSaleCurrency,
   PosSaleReceipt,
 } from '../types'
 import { formatMoney } from '@/lib/format'
@@ -31,6 +32,7 @@ export function usePOSCheckout(
   cart: CartItem[],
   clearCart: () => void,
   refreshCatalogue: () => void,
+  currency: PosSaleCurrency,
 ): UsePOSCheckoutReturn {
   const { showFeedback } = useFeedback()
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
@@ -53,6 +55,7 @@ export function usePOSCheckout(
             quantity: item.quantity,
           })),
           paymentMethod: method,
+          currency,
           idempotencyKey,
           ...(confirmation?.paymentProvider === undefined
             ? {}
@@ -72,8 +75,10 @@ export function usePOSCheckout(
           note:
             confirmation?.cashReceived !== undefined
               ? `Cash received: ${formatMoney(
-                  confirmation.cashReceived.toFixed(2),
-                  'USD',
+                  currency === 'KHR'
+                    ? String(Math.round(confirmation.cashReceived))
+                    : confirmation.cashReceived.toFixed(2),
+                  currency,
                 )}`
               : undefined,
         })
@@ -94,7 +99,7 @@ export function usePOSCheckout(
         setIsSubmitting(false)
       }
     },
-    [cart, idempotencyKey, refreshCatalogue, showFeedback],
+    [cart, currency, idempotencyKey, refreshCatalogue, showFeedback],
   )
 
   const handleNewSale = useCallback(() => {

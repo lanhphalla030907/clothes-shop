@@ -5,6 +5,7 @@ import type { UUID, MoneyString, ISODateTime, VariantOption } from './common'
  */
 export interface PosVariantQuery {
   query?: string
+  categoryId?: string
   page?: number
   limit?: number
 }
@@ -94,6 +95,9 @@ export type PosPaymentMethod = 'CASH' | 'CARD_TERMINAL' | 'QR_CODE'
 /** Provider for a manual ABA Merchant QR payment. */
 export type PosPaymentProvider = 'ABA'
 
+/** Supported POS sale transaction currencies. */
+export type PosSaleCurrency = 'USD' | 'KHR'
+
 /** Request body for creating a POS sale. */
 export interface CreatePosSaleRequest {
   items: Array<{
@@ -111,6 +115,8 @@ export interface CreatePosSaleRequest {
   confirmedAmount?: string
   /** The currency the cashier verified; validated server-side. */
   confirmedCurrency?: string
+  /** Transaction/display currency for this sale. Backend is authoritative. */
+  currency?: PosSaleCurrency
   idempotencyKey: string
   note?: string
 }

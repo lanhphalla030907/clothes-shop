@@ -1,5 +1,3 @@
-// Service Worker for Web Push notifications
-// Handles push events, notification display, and click navigation
 
 const ALLOWED_PATHS = /^\/(notifications|orders|account|admin)(\/.*)?$/;
 

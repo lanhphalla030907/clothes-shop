@@ -57,8 +57,8 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
       { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, exact: true, roles: ['ADMIN'] },
       { label: 'Finance & profit', to: '/admin/finance', icon: TrendingUp, exact: false, roles: ['ADMIN'] },
       { label: 'Collected Revenue', to: '/admin/collected-revenue', icon: Banknote, exact: true, roles: ['ADMIN'] },
-      { label: 'Settings', to: '/admin/settings', icon: Settings, exact: false, roles: ['ADMIN'] },
       { label: 'POS', to: '/admin/pos', icon: ReceiptText, exact: true, roles: ['ADMIN', 'CASHIER'] },
+      { label: 'Settings', to: '/admin/settings', icon: Settings, exact: false, roles: ['ADMIN'] },
     ],
   },
   {
@@ -74,11 +74,11 @@ const NAV_GROUPS: ReadonlyArray<NavGroup> = [
   {
     title: 'Catalogue',
     items: [
-      { label: 'Products', to: '/admin/products', icon: Package, exact: false, roles: ['ADMIN'] },
       { label: 'Product overview', to: '/admin/products/overview', icon: Boxes, exact: true, roles: ['ADMIN'] },
+      { label: 'Inventory', to: '/admin/inventory', icon: Warehouse, exact: true, roles: ['ADMIN'] },
+      { label: 'Products', to: '/admin/products', icon: Package, exact: false, roles: ['ADMIN'] },
       { label: 'Product images', to: '/admin/product-images', icon: Image, exact: false, roles: ['ADMIN'] },
       { label: 'Product variants', to: '/admin/product-variants', icon: Sliders, exact: false, roles: ['ADMIN'] },
-      { label: 'Inventory', to: '/admin/inventory', icon: Warehouse, exact: true, roles: ['ADMIN'] },
       { label: 'Categories', to: '/admin/categories', icon: FolderTree, exact: false, roles: ['ADMIN'] },
       { label: 'Posters', to: '/admin/posters', icon: GalleryHorizontalEnd, exact: false, roles: ['ADMIN'] },
       { label: 'Collections', to: '/admin/collections', icon: Layers, exact: false, roles: ['ADMIN'] },
@@ -312,7 +312,6 @@ export function AdminLayout() {
 
       {/* Main shell */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Header */}
         <header
           className={`sticky top-0 z-40 border-b border-line backdrop-blur-xl transition-colors duration-200 ${
             scrolled ? 'bg-canvas/95 shadow-xs' : 'bg-canvas'
@@ -373,13 +372,12 @@ export function AdminLayout() {
         </header>
 
         <main id="main" className="flex-1">
-          <div className="container-admin py-6 sm:py-8 lg:py-10">
+          <div className="container-admin py-6 sm:py-8 lg:py-1">
             <Outlet />
           </div>
         </main>
       </div>
 
-      {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div

@@ -13,9 +13,9 @@ import { initialSelection, isBuyable, reachableAxes, variantFor } from '@/featur
 import { fetchProductAttributes } from '@/features/productAttributes/api'
 import { useCartActions } from '@/features/cart/useCartActions'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
-import { STORE_CURRENCY } from '@/lib/api/config'
 import { isApiError, toUserMessage } from '@/lib/api/errors'
-import { formatMoney } from '@/lib/money'
+import { formatUsdBaseMoney } from '@/lib/money'
+import { useStoreCurrencyConfig } from '@/features/storeSettings/useStoreCurrency'
 import type {
   CatalogueAxis,
   CatalogueDetail,
@@ -71,6 +71,7 @@ export default function ProductDetails() {
 }
 
 function Piece({ detail }: { detail: CatalogueDetail }) {
+  const { currency, usdToKhrRate } = useStoreCurrencyConfig()
   const { add, isPendingVariant, actionError } = useCartActions()
   const related = useRelatedPieces(detail.categoryId, detail.id)
   const attributes = useAsyncResource<ProductAttribute[]>(
@@ -161,7 +162,7 @@ function Piece({ detail }: { detail: CatalogueDetail }) {
               </h1>
 
               <p className="mt-4 font-mono text-lg tracking-[0.02em] tabular-nums">
-                {formatMoney(price, STORE_CURRENCY)}
+                {formatUsdBaseMoney(price, currency, usdToKhrRate)}
               </p>
 
               {detail.description && (

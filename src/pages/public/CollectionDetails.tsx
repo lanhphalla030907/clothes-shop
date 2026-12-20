@@ -11,7 +11,7 @@ import { ProductFiltersSidebar, type FilterState } from '@/components/product/Pr
 import { MobileFilterDrawer } from '@/components/product/MobileFilterDrawer'
 import { ProductFilterToolbar } from '@/components/product/ProductFilterToolbar'
 import { ProductCard } from '@/components/product/ProductCard'
-import { ProductGridSkeleton, ProductNotice, Plate } from '@/components/product/ProductStates'
+import { ProductGridSkeleton, ProductNotice } from '@/components/product/ProductStates'
 import { Action } from '@/components/ui/Action'
 import { Marquee } from '@/components/home/Marquee'
 import { toUserMessage } from '@/lib/api/errors'
@@ -29,7 +29,6 @@ export default function CollectionDetails() {
   const [params, setParams] = useSearchParams()
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
 
-  // URL-based filters
   const search = params.get('search') ?? ''
   const sortBy = (params.get('sortBy') as PublicProductSortOption) || 'newest'
   const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1)
@@ -44,34 +43,46 @@ export default function CollectionDetails() {
 
     return {
       category: params.get('category') ?? undefined,
-      minPrice: minPriceRaw && !Number.isNaN(Number(minPriceRaw)) ? Number(minPriceRaw) : undefined,
-      maxPrice: maxPriceRaw && !Number.isNaN(Number(maxPriceRaw)) ? Number(maxPriceRaw) : undefined,
+      minPrice:
+        minPriceRaw && !Number.isNaN(Number(minPriceRaw))
+          ? Number(minPriceRaw)
+          : undefined,
+      maxPrice:
+        maxPriceRaw && !Number.isNaN(Number(maxPriceRaw))
+          ? Number(maxPriceRaw)
+          : undefined,
       size: params.get('size') ?? undefined,
       color: params.get('color') ?? undefined,
-      inStock: inStockRaw === 'true' ? true : inStockRaw === 'false' ? false : undefined,
+      inStock:
+        inStockRaw === 'true' ? true : inStockRaw === 'false' ? false : undefined,
     }
   }, [params])
 
-  // Transform collection products to CataloguePieces
-  const pieces = useAsyncResource<CataloguePiece[] | undefined>(async (signal) => {
-    const products = detail.data?.products
-    if (!products || !categories.data) return undefined
-    const images = await fetchImagesForProducts(products, signal)
-    return toPieces(products, categories.data, images)
-  }, [detail.data?.collection.id, page, categories.data])
+  const pieces = useAsyncResource<CataloguePiece[] | undefined>(
+    async (signal) => {
+      const products = detail.data?.products
+      if (!products || !categories.data) return undefined
+      const images = await fetchImagesForProducts(products, signal)
+      return toPieces(products, categories.data, images)
+    },
+    [detail.data?.collection.id, page, categories.data],
+  )
 
-  // Build filter options from categories
   const filterOptions = useMemo((): ProductFilterOptions => {
     const cats = categories.data as ApiCategory[] | undefined
     return {
-      categories: (cats ?? []).map((c) => ({ id: c.id, name: c.name, slug: c.slug, count: 0 })) as CategoryFilterOption[],
+      categories: (cats ?? []).map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        count: 0,
+      })) as CategoryFilterOption[],
       sizes: [],
       colors: [],
       priceRange: { min: 0, max: 1000 },
     }
   }, [categories.data])
 
-  // Find category display name for active filter chip
   const activeCategoryName = useMemo(() => {
     if (!filters.category) return undefined
     const match = categories.data?.find(
@@ -91,19 +102,17 @@ export default function CollectionDetails() {
   )
 
   const updateQuery = useCallback(
-    (updates: Record<string, string | number | boolean | undefined | null>, resetPage = true) => {
+    (
+      updates: Record<string, string | number | boolean | undefined | null>,
+      resetPage = true,
+    ) => {
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev)
-          if (resetPage) {
-            next.delete('page')
-          }
+          if (resetPage) next.delete('page')
           for (const [key, val] of Object.entries(updates)) {
-            if (val === undefined || val === null || val === '') {
-              next.delete(key)
-            } else {
-              next.set(key, String(val))
-            }
+            if (val === undefined || val === null || val === '') next.delete(key)
+            else next.set(key, String(val))
           }
           return next
         },
@@ -114,30 +123,24 @@ export default function CollectionDetails() {
   )
 
   const handleFilterChange = useCallback(
-    (newFilters: Partial<CollectionFilters>) => {
-      updateQuery(newFilters, true)
-    },
+    (newFilters: Partial<CollectionFilters>) => updateQuery(newFilters, true),
     [updateQuery],
   )
 
   const handleSearchChange = useCallback(
-    (newSearch: string) => {
-      updateQuery({ search: newSearch.trim() || undefined }, true)
-    },
+    (newSearch: string) =>
+      updateQuery({ search: newSearch.trim() || undefined }, true),
     [updateQuery],
   )
 
   const handleSortChange = useCallback(
-    (newSort: PublicProductSortOption) => {
-      updateQuery({ sortBy: newSort === 'newest' ? undefined : newSort }, true)
-    },
+    (newSort: PublicProductSortOption) =>
+      updateQuery({ sortBy: newSort === 'newest' ? undefined : newSort }, true),
     [updateQuery],
   )
 
   const handleRemoveFilter = useCallback(
-    (key: keyof CollectionFilters) => {
-      updateQuery({ [key]: undefined }, true)
-    },
+    (key: keyof CollectionFilters) => updateQuery({ [key]: undefined }, true),
     [updateQuery],
   )
 
@@ -155,10 +158,9 @@ export default function CollectionDetails() {
     [detail.data?.pagination?.totalPages, updateQuery],
   )
 
-  // Filter pieces client-side based on active filters
   const filteredPieces = useMemo(() => {
     let result = pieces.data ?? []
-    
+
     if (filters.category) {
       result = result.filter((piece) => piece.categorySlug === filters.category)
     }
@@ -168,16 +170,9 @@ export default function CollectionDetails() {
     if (filters.maxPrice !== undefined) {
       result = result.filter((piece) => Number(piece.price) <= filters.maxPrice!)
     }
-    if (filters.size) {
-      // Size filtering would need variant data - simplified for now
-    }
-    if (filters.color) {
-      // Color filtering would need variant data - simplified for now
-    }
     if (filters.inStock !== undefined) {
       result = result.filter((piece) => piece.isAvailable === filters.inStock)
     }
-    
     return result
   }, [pieces.data, filters])
 
@@ -187,7 +182,11 @@ export default function CollectionDetails() {
         eyebrow="Collections"
         title="Collection unavailable"
         message={toUserMessage(detail.error)}
-        action={<Action to="/shop" size="sm">Browse the shop</Action>}
+        action={
+          <Action to="/shop" size="sm">
+            Browse the shop
+          </Action>
+        }
       />
     )
   }
@@ -201,70 +200,85 @@ export default function CollectionDetails() {
   }
 
   const { collection, pagination } = detail.data
+  const totalPieces = pagination?.total ?? collection.productCount ?? 0
 
   return (
-    <>
-      {/* Hero Section */}
-      <header className="container-editorial pt-24 pb-12 sm:pt-32 sm:pb-16">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="grid gap-8 lg:grid-cols-12 lg:items-start"
+    <div className="w-full max-w-full overflow-x-hidden bg-canvas text-ink">
+      {/* Typographic Hero — NO cover photo */}
+      <header className="relative overflow-hidden border-b border-line-soft bg-paper">
+        {/* Giant faint watermark of collection title */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none"
         >
-          {/* Cover Image - Full width on mobile, 7/12 on desktop */}
-          <div className="lg:col-span-7 order-last lg:order-first">
-            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-none bg-bone">
-              <Plate
-                src={collection.coverImage}
-                alt={collection.title}
-                priority
-                fit="cover"
-                position="object-center"
-                background={true}
-                className="h-full w-full"
-              />
-            </div>
-          </div>
+          <span className="whitespace-nowrap text-[32vw] font-black uppercase leading-none tracking-tighter text-black/[0.025] sm:text-[24vw] lg:text-[20vw]">
+            {collection.title}
+          </span>
+        </div>
 
-          {/* Collection Info - Full width on mobile, 5/12 on desktop */}
-          <div className="lg:col-span-5 lg:pb-2 order-first lg:order-last">
+        <div className="container-editorial relative z-10 py-16 sm:py-20 lg:py-28">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            className="max-w-4xl"
+          >
             <span className="label-micro text-graphite">Curated collection</span>
+
             <motion.h1
               initial={{ opacity: 0, y: 32 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.95, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="type-display mt-5 text-[12vw] leading-[0.84] sm:text-[9vw] lg:text-[8rem]"
+              transition={{
+                duration: 0.95,
+                delay: 0.08,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="type-display mt-4 break-words text-[clamp(2.6rem,11vw,6rem)] leading-[0.88] tracking-tight"
             >
               {collection.title}
             </motion.h1>
+
             {collection.description && (
               <motion.p
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.95, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-6 max-w-md text-sm leading-[1.8] text-graphite sm:text-[15px]"
+                transition={{
+                  duration: 0.95,
+                  delay: 0.18,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="mt-5 max-w-xl text-[14px] leading-[1.8] text-graphite sm:text-[15px]"
               >
                 {collection.description}
               </motion.p>
             )}
-            <motion.p
+
+            <motion.div
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.95, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-6 font-mono text-[11px] tracking-[0.14em] text-graphite uppercase"
+              transition={{
+                duration: 0.95,
+                delay: 0.28,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="mt-7 flex flex-wrap items-center gap-3 border-t border-line-soft pt-5"
             >
-              {pagination?.total ?? collection.productCount ?? 0} pieces
-            </motion.p>
-          </div>
-        </motion.div>
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink">
+                {totalPieces} {totalPieces === 1 ? 'piece' : 'pieces'}
+              </span>
+              <span className="text-ash">·</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-graphite">
+                Release 2026
+              </span>
+            </motion.div>
+          </motion.div>
+        </div>
       </header>
 
-      <Marquee reverse duration={56} className="mb-10 sm:mb-14" />
+      <Marquee reverse duration={56} className="my-10 sm:my-14" />
 
-      {/* Main Content Area */}
-      <main className="container-editorial pb-24">
-        {/* Toolbar: Search, Sort, Filter Drawer Trigger, Active Chips */}
+      {/* Main Content */}
+      <main className="container-editorial pb-20 sm:pb-24">
         <ProductFilterToolbar
           search={search}
           onSearchChange={handleSearchChange}
@@ -279,11 +293,10 @@ export default function CollectionDetails() {
           categoryName={activeCategoryName}
         />
 
-        {/* Content Grid Layout: Desktop Sidebar (left) + Product Grid (right) */}
-        <div className="mt-8 lg:grid lg:grid-cols-[250px_1fr] lg:gap-10 xl:gap-14">
-          {/* Desktop Filter Sidebar */}
-          <div className="hidden lg:block">
-            <div className="sticky top-28">
+        <div className="mt-6 sm:mt-8 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10 xl:gap-12">
+          {/* Desktop Sidebar */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-24">
               <ProductFiltersSidebar
                 filterOptions={filterOptions}
                 filters={filters}
@@ -291,11 +304,10 @@ export default function CollectionDetails() {
                 onClearAll={handleClearAll}
               />
             </div>
-          </div>
+          </aside>
 
           {/* Product Cards Column */}
           <div className="min-w-0">
-            {/* Error State */}
             {pieces.error !== undefined && (
               <ProductNotice
                 eyebrow={collection.title}
@@ -304,24 +316,24 @@ export default function CollectionDetails() {
               />
             )}
 
-            {/* Loading Initial Skeleton */}
             {!pieces.error && pieces.isLoading && filteredPieces.length === 0 && (
               <ProductGridSkeleton count={8} columns={4} />
             )}
 
-            {/* Empty State */}
             {!pieces.error && !pieces.isLoading && filteredPieces.length === 0 && (
-              <section className="py-16 text-center">
-                <div className="mx-auto max-w-md border border-line bg-paper p-8 sm:p-12">
+              <section className="py-14 text-center sm:py-16">
+                <div className="mx-auto max-w-md rounded-2xl border border-line bg-paper p-6 sm:p-10">
                   <span className="label-micro text-ash">No exact matches</span>
-                  <h2 className="type-display mt-4 text-3xl sm:text-4xl">No products found</h2>
-                  <p className="mt-4 text-sm leading-relaxed text-graphite">
+                  <h2 className="type-display mt-3 text-2xl sm:text-3xl">
+                    No products found
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-graphite">
                     {hasAnyFilter
                       ? 'No items matched your current filter and search criteria. Try removing some filters or widening your price range.'
                       : 'This collection does not have any published pieces at the moment.'}
                   </p>
                   {hasAnyFilter && (
-                    <div className="mt-6 flex justify-center">
+                    <div className="mt-5 flex justify-center">
                       <Action size="sm" variant="solid" onClick={handleClearAll}>
                         Reset all filters
                       </Action>
@@ -331,10 +343,13 @@ export default function CollectionDetails() {
               </section>
             )}
 
-            {/* Product Grid */}
             {!pieces.error && filteredPieces.length > 0 && (
-              <div className={`transition-opacity duration-300 ${pieces.isLoading ? 'opacity-60' : 'opacity-100'}`}>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14 md:grid-cols-3 lg:grid-cols-4">
+              <div
+                className={`transition-opacity duration-300 ${
+                  pieces.isLoading ? 'opacity-60' : 'opacity-100'
+                }`}
+              >
+                <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12 xl:grid-cols-4">
                   {filteredPieces.map((piece, index) => (
                     <ProductCard
                       key={piece.id}
@@ -345,40 +360,51 @@ export default function CollectionDetails() {
                   ))}
                 </div>
 
-                {/* Pagination Controls */}
                 {pagination && pagination.totalPages > 1 && (
                   <nav
                     aria-label="Pagination"
-                    className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-line pt-8 sm:flex-row"
+                    className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line pt-6 sm:mt-16 sm:flex-row sm:pt-8"
                   >
-                    <p className="font-mono text-xs tracking-[0.1em] text-graphite uppercase">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-graphite">
                       Page <span className="font-bold text-ink">{page}</span> of{' '}
-                      <span className="font-bold text-ink">{pagination.totalPages}</span>
+                      <span className="font-bold text-ink">
+                        {pagination.totalPages}
+                      </span>
                     </p>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
                       <button
                         type="button"
                         onClick={() => handlePageChange(page - 1)}
                         disabled={page <= 1}
-                        className="flex h-10 items-center gap-1.5 border border-line bg-paper px-3 text-[11px] font-semibold tracking-[0.06em] text-ink uppercase transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-paper px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Previous page"
                       >
                         <ChevronLeft size={14} />
                         <span>Previous</span>
                       </button>
 
-                      {/* Numeric page buttons */}
                       <div className="hidden items-center gap-1 sm:flex">
-                        {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
-                          .filter((p) => p === 1 || p === pagination.totalPages || Math.abs(p - page) <= 1)
-                          .reduce<(number | 'ellipsis')[]>((acc, cur, idx, arr) => {
-                            if (idx > 0 && cur - (arr[idx - 1] as number) > 1) {
-                              acc.push('ellipsis')
-                            }
-                            acc.push(cur)
-                            return acc
-                          }, [])
+                        {Array.from(
+                          { length: pagination.totalPages },
+                          (_, i) => i + 1,
+                        )
+                          .filter(
+                            (p) =>
+                              p === 1 ||
+                              p === pagination.totalPages ||
+                              Math.abs(p - page) <= 1,
+                          )
+                          .reduce<(number | 'ellipsis')[]>(
+                            (acc, cur, idx, arr) => {
+                              if (idx > 0 && cur - (arr[idx - 1] as number) > 1) {
+                                acc.push('ellipsis')
+                              }
+                              acc.push(cur)
+                              return acc
+                            },
+                            [],
+                          )
                           .map((item, idx) => {
                             if (item === 'ellipsis') {
                               return (
@@ -397,9 +423,9 @@ export default function CollectionDetails() {
                                 type="button"
                                 onClick={() => handlePageChange(item)}
                                 aria-current={isCurrent ? 'page' : undefined}
-                                className={`grid size-10 place-items-center font-mono text-xs uppercase transition-colors border ${
+                                className={`grid size-9 place-items-center rounded-lg border font-mono text-xs uppercase transition-colors ${
                                   isCurrent
-                                    ? 'border-ink bg-ink text-paper font-bold'
+                                    ? 'border-ink bg-ink font-bold text-paper'
                                     : 'border-line bg-paper text-ink hover:border-ink'
                                 }`}
                               >
@@ -413,7 +439,7 @@ export default function CollectionDetails() {
                         type="button"
                         onClick={() => handlePageChange(page + 1)}
                         disabled={page >= pagination.totalPages}
-                        className="flex h-10 items-center gap-1.5 border border-line bg-paper px-3 text-[11px] font-semibold tracking-[0.06em] text-ink uppercase transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-paper px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Next page"
                       >
                         <span>Next</span>
@@ -428,7 +454,6 @@ export default function CollectionDetails() {
         </div>
       </main>
 
-      {/* Mobile Slide-in Filter Drawer */}
       <MobileFilterDrawer
         isOpen={mobileDrawerOpen}
         onClose={() => setMobileDrawerOpen(false)}
@@ -439,16 +464,17 @@ export default function CollectionDetails() {
         totalResults={pagination?.total ?? 0}
       />
 
-      {/* Footer release note */}
-      <section className="container-editorial pb-12">
-        <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-md font-mono text-[11px] leading-relaxed tracking-[0.12em] text-graphite uppercase">
-            Curated garments and bespoke accessories. All orders are inspected and dispatched directly
-            from the studio.
+      <section className="container-editorial pb-10 sm:pb-12">
+        <div className="flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between sm:pt-8">
+          <p className="max-w-md font-mono text-[10.5px] leading-relaxed tracking-[0.12em] text-graphite uppercase sm:text-[11px]">
+            Curated garments and bespoke accessories. All orders are inspected
+            and dispatched directly from the studio.
           </p>
-          <span className="label-micro text-graphite">Collection Release 2026</span>
+          <span className="label-micro text-graphite">
+            Collection Release 2026
+          </span>
         </div>
       </section>
-    </>
+    </div>
   )
 }

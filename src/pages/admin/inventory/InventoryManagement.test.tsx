@@ -55,6 +55,10 @@ const summaryResponse: StockAlertsResponse = {
     totalOnHand: 120,
     totalReserved: 15,
     totalAvailable: 105,
+    stockPurchaseValueUsd: '2450.00',
+    potentialSalesValueUsd: '3900.00',
+    missingPurchaseCostCount: 0,
+    missingPurchaseCostOnHandUnits: 0,
   },
   items: [
     {
