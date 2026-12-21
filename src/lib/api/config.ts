@@ -7,17 +7,16 @@
  * one-line change.
  */
 
-/** Prefix stripped by the dev proxy in `vite.config.ts`. See that file. */
-const DEV_API_PREFIX = '/api'
+/** Same-origin API prefix proxied by Vite in dev and Vercel rewrites in production. */
+const DEFAULT_API_PREFIX = '/api'
 
-const rawBaseUrl: string =
-  import.meta.env['VITE_API_BASE_URL']?.trim() ||
-  // Same-origin by default so the browser never makes a cross-origin request
-  // (the API sends no CORS headers) and no proxy is required in production.
-  (import.meta.env.DEV ? DEV_API_PREFIX : '')
+export const resolveApiBaseUrl = (value: string | undefined): string => {
+  const rawBaseUrl = value?.trim() || DEFAULT_API_PREFIX
+  return rawBaseUrl.replace(/\/+$/, '')
+}
 
 /** Normalised to exactly one trailing-slash-free form. */
-export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '')
+export const API_BASE_URL = resolveApiBaseUrl(import.meta.env['VITE_API_BASE_URL'])
 
 /** Hard ceiling on a single request. Long enough for a cold backend, short
  * enough that a hung socket surfaces as an error state instead of a spinner
