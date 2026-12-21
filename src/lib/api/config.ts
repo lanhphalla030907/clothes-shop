@@ -87,6 +87,8 @@ export const API = {
   adminInventoryAnalytics: '/admin/inventory/analytics',
   adminPos: '/admin/pos',
   posSales: '/pos/sales',
+  cashierDashboard: '/cashier/dashboard',
+  cashierSales: '/cashier/sales',
   cart: '/cart',
   cartItems: '/cart/items',
   wishlist: '/wishlist',

@@ -145,6 +145,7 @@ const makeDetail = (
   ],
   payments: [],
   codCollection: null,
+  customerNote: null,
   itemCount: 1,
   lineCount: 1,
   createdAt: '2026-10-01T00:00:00.000Z',
@@ -838,5 +839,86 @@ describe('OrderDetail', () => {
     })
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+
+  it('shows POS cashier attribution for POS orders', async () => {
+    fetchMock.mockResolvedValue(
+      makeDetail({
+        shippingProviderCode: 'POS',
+        processedBy: {
+          id: 'cashier-1',
+          firstName: 'Lanh',
+          lastName: 'Phalla',
+          role: 'CASHIER',
+        },
+      }),
+    )
+
+    renderDetail()
+
+    expect(await screen.findByText('Staff & Fulfillment')).toBeTruthy()
+    expect(screen.getByText('Order Source')).toBeTruthy()
+    expect(screen.getByText('POS')).toBeTruthy()
+    expect(screen.getByText('Processed By')).toBeTruthy()
+    expect(screen.getByText('Lanh Phalla')).toBeTruthy()
+    expect(screen.getByText('Role')).toBeTruthy()
+    expect(screen.getByText('CASHIER')).toBeTruthy()
+  })
+
+  it('shows Not recorded for historical POS orders without cashier attribution', async () => {
+    fetchMock.mockResolvedValue(
+      makeDetail({
+        shippingProviderCode: 'POS',
+        processedBy: null,
+      }),
+    )
+
+    renderDetail()
+
+    expect(await screen.findByText('Staff & Fulfillment')).toBeTruthy()
+    expect(screen.getByText('Not recorded')).toBeTruthy()
+    expect(screen.queryByText('Lanh Phalla')).toBeNull()
+  })
+
+  it('does not show POS staff attribution for online orders', async () => {
+    fetchMock.mockResolvedValue(
+      makeDetail({
+        shippingProviderCode: null,
+        paymentMethod: 'ABA_PAYWAY',
+        processedBy: null,
+      }),
+    )
+
+    renderDetail()
+
+    await screen.findByText('ORD-20261001-AAAAAA')
+    expect(screen.queryByText('Staff & Fulfillment')).toBeNull()
+    expect(screen.queryByText('Processed By')).toBeNull()
+  })
+
+  it('shows Customer Note when present on an order', async () => {
+    fetchMock.mockResolvedValue(
+      makeDetail({
+        customerNote: 'Please call before delivery.',
+      }),
+    )
+
+    renderDetail()
+
+    expect(await screen.findByText('Customer Note')).toBeTruthy()
+    expect(screen.getByText('Please call before delivery.')).toBeTruthy()
+  })
+
+  it('hides Customer Note section when note is absent', async () => {
+    fetchMock.mockResolvedValue(
+      makeDetail({
+        customerNote: null,
+      }),
+    )
+
+    renderDetail()
+
+    await screen.findByText('ORD-20261001-AAAAAA')
+    expect(screen.queryByText('Customer Note')).toBeNull()
   })
 })

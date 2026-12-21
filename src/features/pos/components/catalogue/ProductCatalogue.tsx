@@ -136,7 +136,7 @@ export function ProductCatalogue({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         {isLoading ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {Array.from({ length: 10 }).map((_, i) => (
+            {Array.from({ length: 15 }).map((_, i) => (
               <div
                 key={i}
                 className="animate-pulse overflow-hidden rounded-xl border border-gray-200 bg-white"

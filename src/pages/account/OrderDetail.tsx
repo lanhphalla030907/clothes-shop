@@ -140,9 +140,7 @@ export default function OrderDetail() {
     year: 'numeric',
   })
 
-  // `justPaid` is a one-shot navigation state set by the PayWay screen. Only
-  // honour it while the order is actually in a post-payment state, so a later
-  // cancellation cannot leave a stale "Payment received" banner on the page.
+  
   const showPaymentReceived =
     data.status === ORDER_STATUS.CONFIRMED ||
     (justPaid && data.status !== ORDER_STATUS.PENDING && data.status !== ORDER_STATUS.CANCELLED)
@@ -350,7 +348,7 @@ export default function OrderDetail() {
           </Panel>
 
           {/* Delivery & Carrier Info (when provided by API) */}
-          {(data.shippingProviderName || data.codAreaName) && (
+          {(data.shippingProviderName || data.codAreaName || data.customerNote) && (
             <Panel>
               <PanelHeader title="Delivery Details" />
               <div className="space-y-3 p-5 sm:p-6 text-[13px]">
@@ -369,11 +367,16 @@ export default function OrderDetail() {
                     <p className="text-graphite">{data.codAreaName}</p>
                   </div>
                 )}
+                {data.customerNote && (
+                  <div className="border-t border-line-soft pt-2">
+                    <p className="font-medium text-ink">Customer Note</p>
+                    <p className="mt-1 whitespace-pre-wrap text-graphite">{data.customerNote}</p>
+                  </div>
+                )}
               </div>
             </Panel>
           )}
 
-          {/* Payment Method & Status Card */}
           <Panel className="p-5 sm:p-6">
             <div className="flex items-center gap-2">
               <CreditCard size={16} className="text-graphite" />

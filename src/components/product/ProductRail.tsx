@@ -1,7 +1,8 @@
-import { useRef, useState, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { ProductCard } from './ProductCard'
+import { useDragScroll } from '@/hooks/useDragScroll'
 import type { CataloguePiece } from '@/types'
 
 interface ProductRailProps {
@@ -40,7 +41,8 @@ export function ProductRail({
   className = '',
 }: ProductRailProps) {
   void isLoading
-  const trackRef = useRef<HTMLDivElement>(null)
+  const drag = useDragScroll()
+  const trackRef = drag.ref
   const [page, setPage] = useState(0)
 
   const layoutFor = useCallback(() => {
@@ -96,7 +98,9 @@ export function ProductRail({
       <div className="container-editorial mt-6 sm:mt-8">
         <div
           ref={trackRef}
-          className="grid grid-flow-col grid-rows-1 auto-cols-[calc((100%-1rem)/2)] gap-4 overflow-x-auto scroll-smooth pb-2 sm:auto-cols-[calc((100%-2.5rem)/3)] sm:gap-5 md:auto-cols-[calc((100%-4.5rem)/4)] md:gap-6 lg:auto-cols-[calc((100%-6rem)/5)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory"
+          {...drag.props}
+          style={{ WebkitOverflowScrolling: 'touch' }}
+          className="grid grid-flow-col grid-rows-1 auto-cols-[calc((100%-1rem)/2)] gap-4 overflow-x-auto overflow-y-hidden scroll-smooth pb-2 sm:auto-cols-[calc((100%-2.5rem)/3)] sm:gap-5 md:auto-cols-[calc((100%-4.5rem)/4)] md:gap-6 lg:auto-cols-[calc((100%-6rem)/5)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory touch-pan-x overscroll-x-contain select-none cursor-grab active:cursor-grabbing"
         >
           {pieces.map((piece, index) => (
             <div key={piece.id} data-card className="snap-start min-w-0">

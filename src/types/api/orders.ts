@@ -130,6 +130,8 @@ export interface Order {
   codAreaCode?: string | null
   codAreaName?: string | null
   couponCode?: string | null
+  /** Optional delivery instructions entered at checkout (read-only). */
+  customerNote?: string | null
   shippingRecipientName: string
   shippingPhone: string
   shippingAddressLine1: string

@@ -84,6 +84,14 @@ export interface AdminOrderSummary {
   updatedAt: ISODateTime
 }
 
+/** The authenticated cashier who processed a POS sale (POS orders only). */
+export interface AdminOrderProcessedBy {
+  id: UUID
+  firstName: string
+  lastName: string
+  role: string
+}
+
 /** The complete administrative view returned by `GET /admin/orders/:id`. */
 export interface AdminOrderDetail {
   id: UUID
@@ -113,8 +121,14 @@ export interface AdminOrderDetail {
   updatedAt: ISODateTime
   /** The payment channel selected at checkout, independent of any attempt. */
   paymentMethod: string | null
+  /** Optional delivery instructions entered at checkout (read-only). */
+  customerNote?: string | null
   /** The actual COD collection record, or `null` for a non-COD order. */
   codCollection: AdminOrderCodCollection | null
+  /** 'POS' for in-store POS orders; null/other for online orders. */
+  shippingProviderCode?: string | null
+  /** POS cashier attribution; null for online orders or unrecorded POS history. */
+  processedBy?: AdminOrderProcessedBy | null
 }
 
 /** The address snapshot fields an admin receipt renders. */

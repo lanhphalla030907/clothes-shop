@@ -8,6 +8,7 @@ export interface PosVariantQuery {
   categoryId?: string
   page?: number
   limit?: number
+  groupBy?: 'variant' | 'product'
 }
 
 /** One "Color = Black" / "Size = M" pair, as stored on the variant. */

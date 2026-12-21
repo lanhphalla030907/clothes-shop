@@ -21,6 +21,7 @@ export const fetchPosVariants = (
       categoryId: query.categoryId,
       page: query.page ? String(query.page) : undefined,
       limit: query.limit ? String(query.limit) : undefined,
+      groupBy: query.groupBy,
     },
   })
 

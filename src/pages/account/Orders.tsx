@@ -16,13 +16,6 @@ import {
 } from '@/types/api'
 import { toUserMessage } from '@/lib/api/errors'
 
-/**
- * Every order this account has placed.
- *
- * The listing is for finding an order, not acting on one: cancellation lives on
- * the detail screen where the full state and its feedback are visible. There is no
- * reorder and no "pay now" here, so an action is never offered in two places.
- */
 
 const FILTERS = [
   { label: 'All', value: 'ALL' },
@@ -32,12 +25,6 @@ const FILTERS = [
 ] as const
 
 type Filter = (typeof FILTERS)[number]['value']
-
-/**
- * "Open" means anything still moving. Filtering happens here rather than
- * server-side because `GET /orders` takes no parameters — the whole list is
- * already on screen, so a round trip to narrow it would be slower for no gain.
- */
 const matches = (status: OrderStatus, filter: Filter): boolean => {
   if (filter === 'ALL') return true
   if (filter === 'DELIVERED') return status === ORDER_STATUS.DELIVERED

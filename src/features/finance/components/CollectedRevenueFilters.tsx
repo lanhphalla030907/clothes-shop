@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import {
-  CalendarDays,
-  Coins,
-  LineChart,
-  RotateCcw,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { CalendarDays, Coins, LineChart, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { Action } from '@/components/ui/Action'
 import { FormError, SelectField, TextField } from '@/components/account/Field'
 import type { FinanceTrendGranularity } from '@/types/api'
@@ -42,15 +36,6 @@ type CollectedRevenueFiltersProps = {
   onGranularityChange: (granularity: FinanceTrendGranularity) => void
 }
 
-/**
- * Reporting controls for the dedicated collected-revenue page.
- *
- * Collected revenue is measured by the cash event, so this filter deliberately
- * has no delivered/booked basis control. Dates are calendar labels in
- * `Asia/Phnom_Penh`; the server resolves the actual boundaries. Quick ranges and
- * the custom form write the same `from`/`to` parameters, so every panel refetches
- * from one shared window.
- */
 export function CollectedRevenueFilters({
   filters,
   currencyOptions,
@@ -64,7 +49,6 @@ export function CollectedRevenueFilters({
 
   useEffect(() => {
     const next = draftsFrom(filters)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Sync with URL filters; functional update prevents cascading renders
     setDraft((current) => {
       if (
         current.from === next.from &&
@@ -107,7 +91,6 @@ export function CollectedRevenueFilters({
       setError(validationError)
       return
     }
-
     setError(undefined)
     onApply({
       from: draft.from === '' ? undefined : draft.from,
@@ -130,32 +113,26 @@ export function CollectedRevenueFilters({
 
   return (
     <section
-      className="filter-bar overflow-hidden"
+      className="filter-bar overflow-hidden rounded-xl border border-line bg-paper-pure shadow-xs"
       aria-label="Collected revenue filters"
     >
-      <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-        <div>
-          <p className="eyebrow flex items-center gap-1.5 text-graphite">
-            <SlidersHorizontal size={12} strokeWidth={1.8} aria-hidden />
-            Reporting window
-          </p>
-          <h2 className="mt-1 text-[16px] font-semibold text-ink">
+      {/* Compact header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2">
+          <SlidersHorizontal size={13} className="text-graphite" aria-hidden />
+          <h2 className="text-[14px] font-semibold text-ink">
             Collected revenue filters
           </h2>
-          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-graphite">
-            Dates are calendar labels in {PHNOM_PENH_TIME_ZONE}. Cash is counted
-            by when it moved, so there is no delivered or booked basis.
-          </p>
         </div>
-        <p className="text-[12px] text-graphite sm:text-right" aria-live="polite">
+        <p className="text-[11.5px] text-graphite">
           <span className="font-medium text-ink">{rangeLabel}</span>
-          <span className="mt-0.5 block">
-            {granularityLabel(granularity)} trend · {PHNOM_PENH_TIME_ZONE}
-          </span>
+          <span className="mx-1.5 text-ash">·</span>
+          {granularityLabel(granularity)} · {PHNOM_PENH_TIME_ZONE}
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-bone/40 px-5 py-3 sm:px-6">
+      {/* Quick range + active chips on one row */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-bone/40 px-4 py-2.5 sm:px-5">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-graphite">
           Quick range
         </span>
@@ -167,7 +144,7 @@ export function CollectedRevenueFilters({
               type="button"
               aria-pressed={active}
               onClick={() => applyPreset(preset)}
-              className={`min-h-8 rounded-full border px-3 text-[11.5px] font-medium transition-colors ${
+              className={`min-h-7 rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
                 active
                   ? 'border-ink bg-ink text-paper shadow-xs'
                   : 'border-line bg-paper-pure text-graphite hover:border-ink hover:text-ink'
@@ -177,15 +154,9 @@ export function CollectedRevenueFilters({
             </button>
           )
         })}
-        <span className="text-[11px] text-ash">
-          Or choose a custom range below.
-        </span>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3 sm:px-6">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-graphite">
-          Active
-        </span>
+        <span className="mx-1 hidden h-4 w-px bg-line sm:block" />
+
         <FilterChip icon={CalendarDays}>{rangeLabel}</FilterChip>
         <FilterChip icon={Coins}>
           {filters.currency ?? 'All currencies'}
@@ -195,8 +166,9 @@ export function CollectedRevenueFilters({
         </FilterChip>
       </div>
 
-      <form onSubmit={submit} className="space-y-5 p-5 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {/* Form */}
+      <form onSubmit={submit} className="space-y-4 px-4 py-4 sm:px-5">
+        <div className="grid gap-3 sm:grid-cols-3">
           <TextField
             type="date"
             name="collected-from"
@@ -205,7 +177,6 @@ export function CollectedRevenueFilters({
             onChange={(event) =>
               setDraft((current) => ({ ...current, from: event.target.value }))
             }
-            hint="Leave blank for the server's default window"
           />
           <TextField
             type="date"
@@ -215,7 +186,6 @@ export function CollectedRevenueFilters({
             onChange={(event) =>
               setDraft((current) => ({ ...current, to: event.target.value }))
             }
-            hint="Inclusive, in the reporting timezone"
           />
           <SelectField
             name="collected-currency"
@@ -227,7 +197,6 @@ export function CollectedRevenueFilters({
                 currency: event.target.value,
               }))
             }
-            hint="Currencies are never combined"
           >
             <option value="">All currencies</option>
             {currencies.map((currency) => (
@@ -238,10 +207,13 @@ export function CollectedRevenueFilters({
           </SelectField>
         </div>
 
-        <div>
-          <p className="text-[12px] font-medium text-ink">Trend granularity</p>
+        {/* Granularity inline with actions */}
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[11.5px] font-medium text-ink">
+            Trend granularity
+          </span>
           <div
-            className="mt-2 flex flex-wrap gap-1.5"
+            className="flex flex-wrap gap-1.5"
             role="group"
             aria-label="Collected revenue trend granularity"
           >
@@ -251,7 +223,7 @@ export function CollectedRevenueFilters({
                 type="button"
                 aria-pressed={granularity === option.value}
                 onClick={() => onGranularityChange(option.value)}
-                className={`min-h-9 rounded-lg border px-3.5 text-[12px] font-medium transition-colors ${
+                className={`min-h-8 rounded-lg border px-3 text-[11.5px] font-medium transition-colors ${
                   granularity === option.value
                     ? 'border-ink bg-ink text-paper shadow-xs'
                     : 'border-line bg-paper-pure text-ink hover:border-ink'
@@ -265,7 +237,7 @@ export function CollectedRevenueFilters({
 
         {error !== undefined && <FormError message={error} />}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
           <Action type="submit" size="sm">
             Apply filters
           </Action>
@@ -273,12 +245,11 @@ export function CollectedRevenueFilters({
             <RotateCcw size={14} strokeWidth={1.8} aria-hidden />
             Reset
           </Action>
-          <p className="text-[12px] text-graphite">
-            Defaults and the 366-day maximum are enforced by the finance API.
+          <p className="text-[11.5px] text-graphite">
+            Max window 366 days · enforced by API
           </p>
         </div>
       </form>
     </section>
   )
 }
-

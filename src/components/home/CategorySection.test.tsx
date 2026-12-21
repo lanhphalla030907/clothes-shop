@@ -1,6 +1,6 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { CategorySection } from './CategorySection'
 import { useCategories } from '@/features/catalogue/useCatalogue'
 import { FeedbackProvider } from '@/context/FeedbackProvider'
@@ -185,5 +185,92 @@ describe('CategorySection', () => {
         '/shop',
       )
     })
+  })
+
+  it('navigates to shop with category filter on normal click', async () => {
+    const categories = [
+      buildCategory({
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Shirts',
+        slug: 'shirts',
+        imageUrl: 'https://example.com/shirts.jpg',
+      }),
+    ]
+    useCategoriesMock.mockReturnValue({
+      data: categories,
+      isLoading: false,
+      isRefreshing: false,
+      error: undefined,
+      refetch: vi.fn(),
+    })
+
+    function LocationDisplay() {
+      const location = useLocation()
+      return <div data-testid="location">{location.pathname + location.search}</div>
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<FeedbackProvider><CategorySection /></FeedbackProvider>} />
+          <Route path="/shop" element={<LocationDisplay />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const link = await screen.findByRole('link', { name: /Shirts/ })
+    fireEvent.click(link)
+    expect((await screen.findByTestId('location')).textContent).toBe('/shop?category=shirts')
+  })
+
+  it('does not navigate when category card is dragged (mouse)', async () => {
+    const categories = [
+      buildCategory({
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'Shirts',
+        slug: 'shirts',
+        imageUrl: 'https://example.com/shirts.jpg',
+      }),
+    ]
+    useCategoriesMock.mockReturnValue({
+      data: categories,
+      isLoading: false,
+      isRefreshing: false,
+      error: undefined,
+      refetch: vi.fn(),
+    })
+
+    function LocationDisplay() {
+      const location = useLocation()
+      return <div data-testid="location">{location.pathname + location.search}</div>
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                <FeedbackProvider><CategorySection /></FeedbackProvider>
+                <LocationDisplay />
+              </>
+            }
+          />
+          <Route path="/shop" element={<LocationDisplay />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const link = await screen.findByRole('link', { name: /Shirts/ })
+    const track = link.closest('[class*="overflow-x-auto"]') as HTMLElement
+    expect(track).toBeTruthy()
+
+    fireEvent.pointerDown(track, { pointerType: 'mouse', button: 0, clientX: 100, pointerId: 1 })
+    fireEvent.pointerMove(track, { pointerType: 'mouse', clientX: 160, pointerId: 1 })
+    fireEvent.pointerUp(track, { pointerType: 'mouse', clientX: 160, pointerId: 1 })
+    fireEvent.click(link)
+
+    expect(screen.getByTestId('location').textContent).toBe('/')
   })
 })

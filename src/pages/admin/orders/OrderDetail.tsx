@@ -55,17 +55,6 @@ import type {
   DeliveryStaff,
 } from '@/types/api'
 
-/**
- * One order in full, for an administrator.
- *
- * Everything displayed is the stored order: the customer identity, the shipping
- * snapshot and the item snapshots. Payment attempts are shown read-only; this
- * screen has no control that can mark an order or a payment as paid.
- *
- * Writes are named actions the backend exposes. They are offered
- * only in the states the service accepts, and the server remains the authority if
- * the order changes while this page is open.
- */
 export default function OrderDetail() {
   const { id } = useParams<{ id: string }>()
   const { showFeedback, confirmFeedback } = useFeedback()
@@ -698,6 +687,27 @@ export default function OrderDetail() {
             </div>
           </Panel>
 
+          {data.shippingProviderCode === 'POS' && (
+            <Panel>
+              <PanelHeader
+                title="Staff & Fulfillment"
+                hint="Recorded from the authenticated POS session that created this sale."
+              />
+              <dl className="px-6 py-5">
+                <DefinitionRow label="Order Source">POS</DefinitionRow>
+                <DefinitionRow label="Processed By">
+                  {data.processedBy
+                    ? `${data.processedBy.firstName} ${data.processedBy.lastName}`.trim() ||
+                      'Not recorded'
+                    : 'Not recorded'}
+                </DefinitionRow>
+                <DefinitionRow label="Role">
+                  {data.processedBy?.role ?? '—'}
+                </DefinitionRow>
+              </dl>
+            </Panel>
+          )}
+
           <Panel>
             <PanelHeader
               title="Shipping"
@@ -715,6 +725,20 @@ export default function OrderDetail() {
               ))}
             </address>
           </Panel>
+
+          {data.customerNote && (
+            <Panel>
+              <PanelHeader
+                title="Customer Note"
+                hint="Delivery instructions provided by the customer at checkout."
+              />
+              <div className="px-6 py-5">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-graphite">
+                  {data.customerNote}
+                </p>
+              </div>
+            </Panel>
+          )}
 
           <Panel className="p-6">
             <p className="eyebrow text-graphite">Actions</p>

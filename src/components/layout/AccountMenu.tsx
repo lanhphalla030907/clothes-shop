@@ -121,6 +121,16 @@ export function AccountMenu({ onSignOut, bagCount, wishlistCount }: AccountMenuP
                 Admin studio
               </Link>
             )}
+
+            {user?.role === 'CASHIER' && (
+              <Link
+                to="/cashier"
+                className="flex min-h-11 items-center gap-2.5 px-2.5 text-[13.5px] text-ink transition-colors hover:bg-bone"
+              >
+                <ShieldCheck size={15} strokeWidth={1.6} aria-hidden className="text-graphite" />
+                Cashier dashboard
+              </Link>
+            )}
           </nav>
 
           <div className="border-t border-line p-1.5">

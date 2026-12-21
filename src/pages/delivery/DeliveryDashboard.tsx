@@ -1190,6 +1190,16 @@ export default function DeliveryDashboard() {
                           {line}
                         </p>
                       ))}
+                      {selectedAssignment.order.customerNote && (
+                        <div className="mt-3 border-t border-line/60 pt-2">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-graphite">
+                            Customer note
+                          </p>
+                          <p className="mt-1 whitespace-pre-wrap text-xs text-ink">
+                            {selectedAssignment.order.customerNote}
+                          </p>
+                        </div>
+                      )}
                     </DetailBlock>
                   </div>
 

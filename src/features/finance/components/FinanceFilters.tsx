@@ -42,12 +42,6 @@ type FinanceFiltersProps = {
   onReset: () => void
 }
 
-/**
- * The reporting window shared by every finance panel.
- *
- * Inputs are drafts until Apply is pressed, so typing a date cannot fire a
- * request per keystroke and the applied URL remains the single source of truth.
- */
 export function FinanceFilters({
   filters,
   currencyOptions,
@@ -60,14 +54,14 @@ export function FinanceFilters({
 
   useEffect(() => {
     const nextDraft = draftsFrom(filters)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Sync draft with URL filters; functional update prevents cascading renders
     setDraft((current) => {
       if (
         current.from === nextDraft.from &&
         current.to === nextDraft.to &&
         current.currency === nextDraft.currency &&
         current.basis === nextDraft.basis
-      ) return current
+      )
+        return current
       return nextDraft
     })
     setError(undefined)
@@ -105,30 +99,32 @@ export function FinanceFilters({
   }
 
   return (
-    <section className="filter-bar overflow-hidden" aria-label="Reporting filters">
-      <div className="flex flex-col gap-2 border-b border-line px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-        <div>
-          <p className="eyebrow flex items-center gap-1.5 text-graphite">
-            <SlidersHorizontal size={12} strokeWidth={1.8} aria-hidden />
-            Reporting window
-          </p>
-          <h2 className="mt-1 text-[16px] font-semibold text-ink">Filters</h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-graphite">
-            Dates are calendar labels in {range?.timezone ?? 'Asia/Phnom_Penh'}. The server applies the
-            reporting boundary; the browser does not shift it.
-          </p>
+    <section
+      className="filter-bar overflow-hidden rounded-xl border border-line bg-paper-pure shadow-xs"
+      aria-label="Reporting filters"
+    >
+      {/* Compact header row: title + range summary */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2">
+          <SlidersHorizontal size={13} className="text-graphite" aria-hidden />
+          <h2 className="text-[14px] font-semibold text-ink">Filters</h2>
+          <span className="hidden text-[11.5px] text-graphite sm:inline">
+            · {range?.timezone ?? 'Asia/Phnom_Penh'}
+          </span>
         </div>
         {range && (
-          <p className="text-[12px] text-graphite sm:text-right" aria-live="polite">
-            <span className="font-medium text-ink">{formatFinanceRange(range)}</span>
-            <span className="mt-0.5 block">
-              {basisLabel(range.basis)} basis · {range.timezone}
+          <p className="text-[11.5px] text-graphite" aria-live="polite">
+            <span className="font-medium text-ink">
+              {formatFinanceRange(range)}
             </span>
+            <span className="mx-1.5 text-ash">·</span>
+            {basisLabel(range.basis)} basis
           </p>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-bone/40 px-5 py-3 sm:px-6">
+      {/* Active chips row */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-bone/40 px-4 py-2.5 sm:px-5">
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-graphite">
           Active
         </span>
@@ -139,8 +135,9 @@ export function FinanceFilters({
         <FilterChip icon={Scale}>{basisLabel(filters.basis)} basis</FilterChip>
       </div>
 
-      <form onSubmit={submit} className="space-y-5 p-5 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Form */}
+      <form onSubmit={submit} className="space-y-4 px-4 py-4 sm:px-5">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <TextField
             type="date"
             name="finance-from"
@@ -149,7 +146,6 @@ export function FinanceFilters({
             onChange={(event) =>
               setDraft((current) => ({ ...current, from: event.target.value }))
             }
-            hint="Leave blank for the server's default window"
           />
           <TextField
             type="date"
@@ -159,7 +155,6 @@ export function FinanceFilters({
             onChange={(event) =>
               setDraft((current) => ({ ...current, to: event.target.value }))
             }
-            hint="Inclusive, in the reporting timezone"
           />
           <SelectField
             name="finance-currency"
@@ -168,7 +163,6 @@ export function FinanceFilters({
             onChange={(event) =>
               setDraft((current) => ({ ...current, currency: event.target.value }))
             }
-            hint="Currencies are never combined"
           >
             <option value="">All currencies</option>
             {currencies.map((currency) => (
@@ -199,7 +193,7 @@ export function FinanceFilters({
 
         {error && <FormError message={error} />}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
           <Action type="submit" size="sm">
             Apply filters
           </Action>
@@ -207,8 +201,8 @@ export function FinanceFilters({
             <RotateCcw size={14} strokeWidth={1.8} aria-hidden />
             Reset
           </Action>
-          <p className="text-[12px] text-graphite">
-            Defaults and the 366-day maximum are enforced by the finance API.
+          <p className="text-[11.5px] text-graphite">
+            Max window 366 days · enforced by API
           </p>
         </div>
       </form>
@@ -216,9 +210,15 @@ export function FinanceFilters({
   )
 }
 
-export function FilterChip({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+export function FilterChip({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon
+  children: ReactNode
+}) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-pure px-2.5 py-1 text-[11.5px] font-medium text-graphite">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-pure px-2.5 py-1 text-[11px] font-medium text-graphite">
       <Icon size={12} strokeWidth={1.8} aria-hidden />
       {children}
     </span>

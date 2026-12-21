@@ -4,6 +4,7 @@ import { RequireAuth, RequireDeliveryStaffRoute } from '@/app/guards'
 import { AccountSectionLayout } from '@/layouts/AccountSectionLayout'
 import { StorefrontLayout } from '@/layouts/StorefrontLayout'
 import { adminRoutes } from '@/app/adminRoutes'
+import { cashierRoutes } from '@/app/cashierRoutes'
 
 const Home = lazy(() => import('@/pages/public/Home'))
 const ProductsPage = lazy(() => import('@/pages/public/ProductsPage'))
@@ -88,6 +89,7 @@ export const routes: RouteObject[] = [
     ],
   },
   ...adminRoutes,
+  ...cashierRoutes,
   {
     path: '/delivery',
     Component: RequireDeliveryStaffRoute,

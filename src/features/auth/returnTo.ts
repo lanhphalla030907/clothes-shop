@@ -9,6 +9,9 @@ const ADMIN_HOME = '/admin'
 /** The landing screen for a signed-in delivery staff member. */
 const DELIVERY_STAFF_HOME = '/delivery'
 
+/** The landing screen for a signed-in cashier. */
+const CASHIER_HOME = '/cashier'
+
 /**
  * The screen a signed-in account should land on.
  *
@@ -19,9 +22,11 @@ const DELIVERY_STAFF_HOME = '/delivery'
 export const landingPathFor = (role: Role | null | undefined): string =>
   role === 'ADMIN'
     ? ADMIN_HOME
-    : role === 'DELIVERY_STAFF'
-      ? DELIVERY_STAFF_HOME
-      : CUSTOMER_HOME
+    : role === 'CASHIER'
+      ? CASHIER_HOME
+      : role === 'DELIVERY_STAFF'
+        ? DELIVERY_STAFF_HOME
+        : CUSTOMER_HOME
 
 /** A same-site absolute path, and not the protocol-relative `//host` form. */
 const isSafePath = (value: string): boolean =>
@@ -40,6 +45,12 @@ const isAuthPath = (pathname: string): boolean =>
 
 const isAdminPath = (pathname: string): boolean =>
   pathname === '/admin' || pathname.startsWith('/admin/')
+
+const isPosPath = (pathname: string): boolean =>
+  pathname === '/admin/pos'
+
+const isCashierPath = (pathname: string): boolean =>
+  pathname === '/cashier' || pathname.startsWith('/cashier/')
 
 const isDeliveryPath = (pathname: string): boolean =>
   pathname === '/delivery' || pathname.startsWith('/delivery/')
@@ -77,8 +88,10 @@ export const safeReturnTo = (
 
   const pathname = normalisedPathname(value)
   if (isAuthPath(pathname)) return fallback
-  if (role === 'ADMIN' && isCustomerAccountPath(pathname)) return fallback
-  if (isAdminPath(pathname) && role !== 'ADMIN') return fallback
+  if ((role === 'ADMIN' || role === 'CASHIER') && isCustomerAccountPath(pathname)) return fallback
+  if (isPosPath(pathname) && role !== 'ADMIN' && role !== 'CASHIER') return fallback
+  if (isAdminPath(pathname) && !isPosPath(pathname) && role !== 'ADMIN') return fallback
+  if (isCashierPath(pathname) && role !== 'CASHIER' && role !== 'ADMIN') return fallback
   if (isDeliveryPath(pathname) && role !== 'DELIVERY_STAFF') return fallback
 
   return value

@@ -15,12 +15,6 @@ type RecentOrdersPanelProps = {
   orders?: readonly AdminOrderSummary[]
   isLoading: boolean
 }
-
-/**
- * The latest orders, with the same payment and status facts the order list uses.
- *
- * No money is recomputed: `totalAmount` and `currency` come from the order row.
- */
 export function RecentOrdersPanel({
   orders,
   isLoading,

@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RequireAdminRoute } from '@/app/adminGuard'
+import { RequireCashierRoute } from '@/app/cashierGuard'
 import { RequireAuth, RequireDeliveryStaffRoute } from '@/app/guards'
+import { RequirePosAccess } from '@/app/posGuard'
 import { AccountMenu } from '@/components/layout/AccountMenu'
 import Login from '@/pages/public/Login'
 import {
@@ -114,6 +116,8 @@ const renderLogin = (initialEntry = '/login') =>
           <Route path="/account" element={<div>customer-landing</div>} />
           <Route path="/account/orders" element={<div>customer-orders</div>} />
           <Route path="/delivery" element={<div>delivery-landing</div>} />
+          <Route path="/cashier" element={<div>cashier-landing</div>} />
+          <Route path="/admin/pos" element={<div>pos-landing</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -217,6 +221,98 @@ describe('login routing', () => {
 
     await waitFor(() => expect(screen.getByText('customer-landing')).toBeTruthy())
     expect(screen.queryByText('admin-products')).toBeNull()
+  })
+
+  it('sends CASHIER to /cashier after login and blocks ?from=/admin', async () => {
+    installFetch({ loginRole: 'CUSTOMER', meRole: 'CASHIER' })
+    renderLogin('/login?from=%2Fadmin')
+
+    submitCredentials()
+
+    await waitFor(() => expect(screen.getByText('cashier-landing')).toBeTruthy())
+    expect(screen.queryByText('admin-landing')).toBeNull()
+  })
+
+  it('preserves /admin/pos for CASHIER via ?from=', async () => {
+    installFetch({ meRole: 'CASHIER' })
+    renderLogin('/login?from=%2Fadmin%2Fpos')
+
+    submitCredentials()
+
+    await waitFor(() => expect(screen.getByText('pos-landing')).toBeTruthy())
+  })
+})
+
+describe('cashier route guard', () => {
+  it('allows CASHIER and ADMIN into /cashier, and redirects CUSTOMER and DELIVERY_STAFF', async () => {
+    seedSession('stored-token')
+    installFetch({ meRole: 'CASHIER' })
+
+    const { unmount } = renderWithRouter(
+      <Routes>
+        <Route path="/cashier" element={<RequireCashierRoute />}>
+          <Route index element={<div>cashier-home</div>} />
+        </Route>
+        <Route path="/admin" element={<RequireAdminRoute />}>
+          <Route index element={<div>admin-home</div>} />
+        </Route>
+        <Route path="/admin/pos" element={<RequirePosAccess />}>
+          <Route index element={<div>pos-home</div>} />
+        </Route>
+      </Routes>,
+      ['/cashier'],
+    )
+
+    await waitFor(() => expect(screen.getByText('cashier-home')).toBeTruthy())
+    unmount()
+
+    // CASHIER cannot access /admin
+    renderWithRouter(
+      <Routes>
+        <Route path="/admin" element={<RequireAdminRoute />}>
+          <Route index element={<div>admin-home</div>} />
+        </Route>
+      </Routes>,
+      ['/admin'],
+    )
+    await waitFor(() => expect(screen.getByText(/This area is for administrators/i)).toBeTruthy())
+    expect(screen.queryByText('admin-home')).toBeNull()
+
+    cleanup()
+    vi.unstubAllGlobals()
+    clearAccessToken()
+    seedSession('stored-token')
+    installFetch({ meRole: 'CUSTOMER' })
+
+    // CUSTOMER cannot access /cashier
+    renderWithRouter(
+      <Routes>
+        <Route path="/cashier" element={<RequireCashierRoute />}>
+          <Route index element={<div>cashier-home</div>} />
+        </Route>
+        <Route path="/account" element={<div>customer-home</div>} />
+      </Routes>,
+      ['/cashier'],
+    )
+    await waitFor(() => expect(screen.getByText('customer-home')).toBeTruthy())
+    expect(screen.queryByText('cashier-home')).toBeNull()
+
+    cleanup()
+    vi.unstubAllGlobals()
+    clearAccessToken()
+    seedSession('stored-token')
+    installFetch({ meRole: 'ADMIN' })
+
+    // ADMIN can access /cashier
+    renderWithRouter(
+      <Routes>
+        <Route path="/cashier" element={<RequireCashierRoute />}>
+          <Route index element={<div>cashier-home</div>} />
+        </Route>
+      </Routes>,
+      ['/cashier'],
+    )
+    await waitFor(() => expect(screen.getByText('cashier-home')).toBeTruthy())
   })
 })
 

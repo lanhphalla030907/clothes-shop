@@ -232,4 +232,31 @@ describe('POSPage category and currency', () => {
     expect(screen.getByText('Cash Ier')).toBeTruthy()
     expect(screen.getByText('Admin')).toBeTruthy()
   })
+
+  it('requests 15 products per page with groupBy=product and navigates pagination', async () => {
+    const shirt = makeVariant('shirt', 'shirt-1', 'SHIRT-1', [{ optionName: 'Color', optionValue: 'Black' }])
+    fetchPosVariantsMock.mockResolvedValue({
+      items: [shirt],
+      pagination: { page: 1, limit: 15, total: 18, totalPages: 2 },
+    })
+
+    renderPage()
+
+    await waitFor(() =>
+      expect(fetchPosVariantsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 1, limit: 15, groupBy: 'product' }),
+        expect.anything(),
+      ),
+    )
+
+    expect(await screen.findByText('Page 1 of 2')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    await waitFor(() =>
+      expect(fetchPosVariantsMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, limit: 15, groupBy: 'product' }),
+        expect.anything(),
+      ),
+    )
+  })
 })

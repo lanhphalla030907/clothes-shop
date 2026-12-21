@@ -29,15 +29,6 @@ import {
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { toUserMessage } from '@/lib/api/errors'
 import type { AdminOrderListQuery, AdminOrderSummary } from '@/types/api'
-
-/**
- * The administrative order list.
- *
- * Filter state lives in the URL, matching the other admin indexes, and every
- * parameter here is one `GET /admin/orders` actually accepts. The endpoint has no
- * sort parameter and always returns newest first, so this page offers no sorting
- * control rather than pretending one exists.
- */
 export default function OrdersIndex() {
   const [params, setParams] = useSearchParams()
 

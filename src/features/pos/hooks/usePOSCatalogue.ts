@@ -4,7 +4,7 @@ import { groupAndFinalizeVariants } from '../utils'
 import type { PosVariantsResponse, PosProduct, PosVariantQuery } from '../types'
 
 const SEARCH_DEBOUNCE_MS = 200
-const PAGE_SIZE = 30
+const PAGE_SIZE = 15
 
 const requestKeyFor = (query: string, categoryId: string, page: number, reloadToken: number) =>
   `${reloadToken}:${page}:${categoryId}:${query}`
@@ -82,6 +82,7 @@ export function usePOSCatalogue(initialQuery?: PosVariantQuery): UsePOSCatalogue
         categoryId: categoryId || undefined,
         page,
         limit: PAGE_SIZE,
+        groupBy: 'product',
       },
       abortController.signal,
     )

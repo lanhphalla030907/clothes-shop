@@ -59,7 +59,10 @@ export function POSHeader({ displayCurrency, onCurrencyChange, rateReady }: POSH
                 </span>
               </div>
               <div className="mt-0.5 hidden items-center text-xs text-[#8A847E] sm:flex">
-                <Link to="/admin" className="inline-flex items-center gap-1 hover:text-[#3A3632] transition-colors">
+                <Link
+                  to={user?.role === 'CASHIER' ? '/cashier' : '/admin'}
+                  className="inline-flex items-center gap-1 hover:text-[#3A3632] transition-colors"
+                >
                   <LayoutDashboard size={12} />
                   <span>Dashboard</span>
                 </Link>

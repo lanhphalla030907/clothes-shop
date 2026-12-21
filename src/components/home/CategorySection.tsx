@@ -4,11 +4,13 @@ import { Reveal } from '@/components/ui/Reveal'
 import { SmartImage } from '@/components/ui/SmartImage'
 import { Skeleton, SkeletonText } from '@/components/account/Skeleton'
 import { useCategories } from '@/features/catalogue/useCatalogue'
+import { useDragScroll } from '@/hooks/useDragScroll'
 
 export function CategorySection() {
   const categories = useCategories()
   const list = categories.data ?? []
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const drag = useDragScroll()
+  const scrollRef = drag.ref
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
 
@@ -17,7 +19,7 @@ export function CategorySection() {
     if (!el) return
     setCanScrollLeft(el.scrollLeft > 4)
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
-  }, [])
+  }, [scrollRef])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -30,7 +32,7 @@ export function CategorySection() {
       el.removeEventListener('scroll', updateScrollState)
       resizeObserver.disconnect()
     }
-  }, [updateScrollState, list.length])
+  }, [updateScrollState, list.length, scrollRef])
 
   const scrollBy = (direction: 'left' | 'right') => {
     const el = scrollRef.current
@@ -158,7 +160,9 @@ export function CategorySection() {
       <div className="relative mt-10 sm:mt-14">
         <div
           ref={scrollRef}
-          className="flex gap-4 sm:gap-5 md:gap-6 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory scroll-px-4 sm:scroll-px-6"
+          {...drag.props}
+          style={{ WebkitOverflowScrolling: 'touch' }}
+          className="flex gap-4 sm:gap-5 md:gap-6 overflow-x-auto overflow-y-hidden pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 scroll-smooth touch-pan-x overscroll-x-contain select-none cursor-grab active:cursor-grabbing"
         >
           {active.map((category, index) => (
             <div key={category.id} className={cardWidthClass}>

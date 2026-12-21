@@ -8,7 +8,11 @@ import { EmptyState, ErrorState, InlineNotice } from '@/components/account/State
 import { SkeletonCard } from '@/components/account/Skeleton'
 import { useAddressActions } from '@/features/addresses/useAddressActions'
 import { useCartActions } from '@/features/cart/useCartActions'
-import { useCheckout, useCheckoutQuote, preferredAddressId } from '@/features/checkout/useCheckout'
+import {
+  useCheckout,
+  useCheckoutQuote,
+  preferredAddressId,
+} from '@/features/checkout/useCheckout'
 import { PaymentForOrder } from '@/features/payments/PaymentForOrder'
 import { fetchShippingProviders } from '@/features/shippingProviders/api'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
@@ -33,7 +37,8 @@ interface CheckoutAttempt {
 }
 
 const CHECKOUT_ATTEMPT_STORAGE_KEY = 'clothes-ecommerce.pending-checkout'
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 const CHECKOUT_CURRENCY_OPTIONS = [
   { value: CHECKOUT_CURRENCY.USD, label: 'USD', hint: 'US dollars' },
@@ -61,15 +66,18 @@ const isCheckoutQuote = (value: unknown): value is CheckoutQuote => {
         (location) =>
           isRecord(location) &&
           typeof location.pcode === 'string' &&
-          (typeof location.parentPcode === 'string' || location.parentPcode === null) &&
+          (typeof location.parentPcode === 'string' ||
+            location.parentPcode === null) &&
           typeof location.adminLevel === 'number' &&
           typeof location.nameEn === 'string' &&
           (typeof location.nameKm === 'string' || location.nameKm === null),
       ))
-  const validLocation =
-    Object.prototype.hasOwnProperty.call(value, 'administrativeLocationPath')
-      ? validLocationPath
-      : Object.prototype.hasOwnProperty.call(value, 'codArea') && validArea
+  const validLocation = Object.prototype.hasOwnProperty.call(
+    value,
+    'administrativeLocationPath',
+  )
+    ? validLocationPath
+    : Object.prototype.hasOwnProperty.call(value, 'codArea') && validArea
 
   return (
     typeof value.quoteId === 'string' &&
@@ -103,13 +111,18 @@ const isCheckoutQuote = (value: unknown): value is CheckoutQuote => {
     typeof value.shippingFee === 'string' &&
     typeof value.discountAmount === 'string' &&
     typeof value.totalAmount === 'string' &&
-    (typeof value.couponCode === 'string' || value.couponCode === null || !Object.prototype.hasOwnProperty.call(value, 'couponCode')) &&
+    (typeof value.couponCode === 'string' ||
+      value.couponCode === null ||
+      !Object.prototype.hasOwnProperty.call(value, 'couponCode')) &&
     typeof value.currency === 'string' &&
     typeof value.expiresAt === 'string'
   )
 }
 
-const restoreCheckoutAttempt = (): { attempt?: CheckoutAttempt; error?: unknown } => {
+const restoreCheckoutAttempt = (): {
+  attempt?: CheckoutAttempt
+  error?: unknown
+} => {
   try {
     const stored = window.sessionStorage.getItem(CHECKOUT_ATTEMPT_STORAGE_KEY)
     if (stored === null) return {}
@@ -121,7 +134,12 @@ const restoreCheckoutAttempt = (): { attempt?: CheckoutAttempt; error?: unknown 
       typeof value.idempotencyKey === 'string' &&
       UUID_PATTERN.test(value.idempotencyKey)
     ) {
-      if (!Object.prototype.hasOwnProperty.call(value.quote, 'administrativeLocationPath')) {
+      if (
+        !Object.prototype.hasOwnProperty.call(
+          value.quote,
+          'administrativeLocationPath',
+        )
+      ) {
         value.quote['administrativeLocationPath'] = null
       }
       return {
@@ -170,10 +188,15 @@ const ReviewAndPlace = () => {
   const [restoredAttempt] = useState(restoreCheckoutAttempt)
   const [paymentMethod, setPaymentMethod] = useState<
     typeof CHECKOUT_PAYMENT_METHOD[keyof typeof CHECKOUT_PAYMENT_METHOD]
-  >(restoredAttempt.attempt?.quote.paymentMethod ?? CHECKOUT_PAYMENT_METHOD.ABA_PAYWAY)
+  >(
+    restoredAttempt.attempt?.quote.paymentMethod ??
+      CHECKOUT_PAYMENT_METHOD.ABA_PAYWAY,
+  )
   const [currency, setCurrency] = useState<CheckoutCurrency>(() => {
     const stored = restoredAttempt.attempt?.quote.currency
-    return stored === CHECKOUT_CURRENCY.KHR ? CHECKOUT_CURRENCY.KHR : CHECKOUT_CURRENCY.USD
+    return stored === CHECKOUT_CURRENCY.KHR
+      ? CHECKOUT_CURRENCY.KHR
+      : CHECKOUT_CURRENCY.USD
   })
   const [addressSelection, setAddressSelection] = useState<UUID | undefined>(
     restoredAttempt.attempt?.quote.addressId,
@@ -181,23 +204,36 @@ const ReviewAndPlace = () => {
   const [providerSelection, setProviderSelection] = useState<UUID | undefined>(
     restoredAttempt.attempt?.quote.shippingProvider.id,
   )
-  const [activeAttempt, setActiveAttempt] = useState<CheckoutAttempt | undefined>(
-    restoredAttempt.attempt,
-  )
+  const [activeAttempt, setActiveAttempt] = useState<
+    CheckoutAttempt | undefined
+  >(restoredAttempt.attempt)
   const [quoteNotice, setQuoteNotice] = useState<string | undefined>()
-  const [couponDraft, setCouponDraft] = useState(restoredAttempt.attempt?.quote.couponCode ?? '')
-  const [appliedCouponCode, setAppliedCouponCode] = useState(restoredAttempt.attempt?.quote.couponCode ?? '')
+  const [couponDraft, setCouponDraft] = useState(
+    restoredAttempt.attempt?.quote.couponCode ?? '',
+  )
+  const [appliedCouponCode, setAppliedCouponCode] = useState(
+    restoredAttempt.attempt?.quote.couponCode ?? '',
+  )
   const [couponPending, setCouponPending] = useState(false)
+  const [orderNote, setOrderNote] = useState(
+    typeof restoredAttempt.attempt?.quote.customerNote === 'string'
+      ? restoredAttempt.attempt.quote.customerNote
+      : '',
+  )
   const [clientError, setClientError] = useState<unknown>(restoredAttempt.error)
   const [now, setNow] = useState(() => Date.now())
   const previousQuote = useRef<CheckoutQuote | undefined>(undefined)
   const submissionInFlight = useRef(false)
   const { refetch: refetchCart } = cart
 
-  const addressId = addresses.addresses.some((address) => address.id === addressSelection)
+  const addressId = addresses.addresses.some(
+    (address) => address.id === addressSelection,
+  )
     ? addressSelection
     : activeAttempt?.quote.addressId ?? preferredAddressId(addresses.addresses)
-  const selectedAddress = addresses.addresses.find((address) => address.id === addressId)
+  const selectedAddress = addresses.addresses.find(
+    (address) => address.id === addressId,
+  )
   const selectedProvider =
     providers.data?.find((provider) => provider.id === providerSelection) ??
     (activeAttempt ? undefined : providers.data?.[0])
@@ -227,14 +263,24 @@ const ReviewAndPlace = () => {
   const quoteRequest = useMemo<CreateCheckoutQuoteRequest | undefined>(() => {
     if (!canRequestQuote || !addressId || !selectedProvider) return undefined
 
+    const trimmedNote = orderNote.trim()
     return {
       addressId,
       shippingProviderId: selectedProvider.id,
       paymentMethod,
       currency,
       couponCode: appliedCouponCode.trim() || undefined,
+      ...(trimmedNote ? { customerNote: trimmedNote } : {}),
     }
-  }, [addressId, appliedCouponCode, canRequestQuote, currency, paymentMethod, selectedProvider])
+  }, [
+    addressId,
+    appliedCouponCode,
+    canRequestQuote,
+    currency,
+    orderNote,
+    paymentMethod,
+    selectedProvider,
+  ])
   const quoteKey = `${cartFingerprint}:${JSON.stringify(quoteRequest ?? null)}`
   const quoteResource = useCheckoutQuote(quoteRequest, quoteKey)
   const refetchQuote = quoteResource.refetch
@@ -247,13 +293,16 @@ const ReviewAndPlace = () => {
     displayedQuote !== undefined && Date.parse(displayedQuote.expiresAt) <= now
   const hasAmbiguousAttempt = activeAttempt !== undefined
   const checkoutBlockedByStock =
-    activeAttempt === undefined && cart.lines.some((line) => line.exceedsAvailable)
+    activeAttempt === undefined &&
+    cart.lines.some((line) => line.exceedsAvailable)
 
   useEffect(() => {
     if (checkout.placedOrder === undefined) return
 
     refetchCart()
-    if (checkout.placedOrder.paymentMethod === CHECKOUT_PAYMENT_METHOD.ABA_PAYWAY) {
+    if (
+      checkout.placedOrder.paymentMethod === CHECKOUT_PAYMENT_METHOD.ABA_PAYWAY
+    ) {
       navigate(`/account/checkout/${checkout.placedOrder.id}`, {
         replace: true,
         state: { justPlaced: true },
@@ -281,15 +330,20 @@ const ReviewAndPlace = () => {
 
   useEffect(() => {
     if (!liveQuote || quoteResource.isLoading) return
-    if (previousQuote.current && previousQuote.current.quoteId !== liveQuote.quoteId) {
-      setQuoteNotice('Your quote was refreshed. Review the current item prices and total before placing the order.')
+    if (
+      previousQuote.current &&
+      previousQuote.current.quoteId !== liveQuote.quoteId
+    ) {
+      setQuoteNotice(
+        'Your quote was refreshed. Review the current item prices and total before placing the order.',
+      )
     }
     previousQuote.current = liveQuote
   }, [liveQuote, quoteResource.isLoading])
 
   if (cart.isLoading || addresses.isLoading) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <PageHeader eyebrow="Account" title="Checkout" />
         <SkeletonCard rows={4} />
       </div>
@@ -298,7 +352,7 @@ const ReviewAndPlace = () => {
 
   if (cart.error) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <PageHeader eyebrow="Account" title="Checkout" />
         <ErrorState message={toUserMessage(cart.error)} onRetry={cart.refetch} />
       </div>
@@ -307,16 +361,19 @@ const ReviewAndPlace = () => {
 
   if (addresses.error) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <PageHeader eyebrow="Account" title="Checkout" />
-        <ErrorState message={toUserMessage(addresses.error)} onRetry={addresses.refetch} />
+        <ErrorState
+          message={toUserMessage(addresses.error)}
+          onRetry={addresses.refetch}
+        />
       </div>
     )
   }
 
   if (cart.lines.length === 0 && !activeAttempt) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <PageHeader eyebrow="Account" title="Checkout" />
         <EmptyState
           eyebrow="Nothing to buy"
@@ -333,7 +390,12 @@ const ReviewAndPlace = () => {
   }
 
   const place = async () => {
-    if (submissionInFlight.current || checkout.isPlacing || checkoutBlockedByStock) return
+    if (
+      submissionInFlight.current ||
+      checkout.isPlacing ||
+      checkoutBlockedByStock
+    )
+      return
     submissionInFlight.current = true
 
     try {
@@ -356,7 +418,10 @@ const ReviewAndPlace = () => {
       }
 
       try {
-        window.sessionStorage.setItem(CHECKOUT_ATTEMPT_STORAGE_KEY, JSON.stringify(attempt))
+        window.sessionStorage.setItem(
+          CHECKOUT_ATTEMPT_STORAGE_KEY,
+          JSON.stringify(attempt),
+        )
       } catch (cause) {
         setClientError(
           new ApiError(
@@ -407,8 +472,13 @@ const ReviewAndPlace = () => {
           ),
         )
       }
-      if (isApiError(result.error) && (result.error.kind === 'conflict' || result.error.kind === 'notFound')) {
-        setQuoteNotice('The quote is no longer valid. We are refreshing it; review the new total before submitting again.')
+      if (
+        isApiError(result.error) &&
+        (result.error.kind === 'conflict' || result.error.kind === 'notFound')
+      ) {
+        setQuoteNotice(
+          'The quote is no longer valid. We are refreshing it; review the new total before submitting again.',
+        )
         refetchCart()
         providers.refetch()
         refetchQuote()
@@ -417,6 +487,17 @@ const ReviewAndPlace = () => {
       submissionInFlight.current = false
     }
   }
+
+  const selectionDisabled = checkout.isPlacing || hasAmbiguousAttempt
+  const quoteIsCurrent =
+    displayedQuote !== undefined &&
+    (activeAttempt !== undefined ||
+      (quoteResource.requestKey === quoteKey && !quoteLoading))
+  const canSubmit =
+    quoteIsCurrent &&
+    (!quoteExpired || activeAttempt !== undefined) &&
+    !checkoutBlockedByStock &&
+    !checkout.isPlacing
 
   const applyCoupon = () => {
     if (couponPending || selectionDisabled) return
@@ -434,14 +515,6 @@ const ReviewAndPlace = () => {
     window.setTimeout(() => setCouponPending(false), 0)
   }
 
-  const selectionDisabled = checkout.isPlacing || hasAmbiguousAttempt
-  const quoteIsCurrent = displayedQuote !== undefined &&
-    (activeAttempt !== undefined || (quoteResource.requestKey === quoteKey && !quoteLoading))
-  const canSubmit =
-    quoteIsCurrent &&
-    (!quoteExpired || activeAttempt !== undefined) &&
-    !checkoutBlockedByStock &&
-    !checkout.isPlacing
   const submissionError =
     clientError ??
     (isApiError(checkout.error) &&
@@ -452,41 +525,57 @@ const ReviewAndPlace = () => {
     !isCod || selectedProvider?.supportsCod === true
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-6 pb-6">
       <PageHeader
         eyebrow="Account"
         title="Checkout"
         description="Choose delivery and payment. The server calculates the quote and final order total."
       />
 
-      {submissionError !== undefined && <FormError message={toUserMessage(submissionError)} />}
+      {submissionError !== undefined && (
+        <FormError message={toUserMessage(submissionError)} />
+      )}
       {quoteNotice && <InlineNotice tone="info" message={quoteNotice} />}
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Panel className="lg:col-span-2">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-3">
+        {/* LEFT: Options */}
+        <Panel className="min-w-0 lg:col-span-2">
           <PanelHeader title="Delivery and payment" />
-          <div className="space-y-7 p-6">
+          <div className="space-y-5 p-4 sm:p-6">
+            {/* Address */}
             <section aria-labelledby="checkout-address-heading">
-              <h2 id="checkout-address-heading" className="eyebrow text-ink">Shipping address</h2>
+              <h2 id="checkout-address-heading" className="eyebrow text-ink">
+                Shipping address
+              </h2>
               {addresses.addresses.length === 0 ? (
-                <div className="mt-4">
+                <div className="mt-3">
                   <p className="text-sm leading-relaxed text-graphite">
-                    Checkout needs a saved address with a verified delivery location.
+                    Checkout needs a saved address with a verified delivery
+                    location.
                   </p>
-                  <Action to="/account/addresses" size="sm" className="mt-5" withArrow>
+                  <Action
+                    to="/account/addresses"
+                    size="sm"
+                    className="mt-4"
+                    withArrow
+                  >
                     Add an address
                   </Action>
                 </div>
               ) : (
-                <fieldset className="mt-4 space-y-3">
-                  <legend className="sr-only">Choose a delivery address</legend>
+                <fieldset className="mt-3 space-y-2.5">
+                  <legend className="sr-only">
+                    Choose a delivery address
+                  </legend>
                   {addresses.addresses.map((address) => {
                     const chosen = address.id === addressId
                     return (
                       <label
                         key={address.id}
-                        className={`flex cursor-pointer items-start gap-3 border p-4 transition-colors ${
-                          chosen ? 'border-ink bg-bone' : 'border-line hover:border-graphite'
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                          chosen
+                            ? 'border-ink bg-bone'
+                            : 'border-line hover:border-graphite'
                         } ${selectionDisabled ? 'opacity-70' : ''}`}
                       >
                         <input
@@ -499,13 +588,23 @@ const ReviewAndPlace = () => {
                           className="mt-1 size-4 shrink-0 accent-ink"
                         />
                         <span className="min-w-0">
-                          <span className="block text-[13.5px] font-semibold text-ink">
+                          <span className="block text-[13px] font-semibold text-ink">
                             {address.label}
-                            {address.isDefault && <span className="ml-2 text-[12px] font-normal text-graphite">Default</span>}
+                            {address.isDefault && (
+                              <span className="ml-2 text-[11.5px] font-normal text-graphite">
+                                Default
+                              </span>
+                            )}
                           </span>
-                          <address className="mt-2 space-y-0.5 text-[12.5px] not-italic leading-relaxed text-graphite">
-                            <span className="block text-ink">{address.recipientName}</span>
-                            {formatAddressLines(address).map((line) => <span key={line} className="block">{line}</span>)}
+                          <address className="mt-1.5 space-y-0.5 text-[12px] not-italic leading-relaxed text-graphite">
+                            <span className="block text-ink">
+                              {address.recipientName}
+                            </span>
+                            {formatAddressLines(address).map((line) => (
+                              <span key={line} className="block">
+                                {line}
+                              </span>
+                            ))}
                           </address>
                         </span>
                       </label>
@@ -515,18 +614,65 @@ const ReviewAndPlace = () => {
               )}
             </section>
 
-            <section aria-labelledby="checkout-provider-heading" className="border-t border-line pt-6">
-              <h2 id="checkout-provider-heading" className="eyebrow text-ink">Shipping provider</h2>
+            {/* Note */}
+            <section
+              aria-labelledby="checkout-note-heading"
+              className="border-t border-line pt-5"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="checkout-note-heading" className="eyebrow text-ink">
+                  Order note
+                </h2>
+                <p className="text-[11px] text-graphite" aria-live="polite">
+                  {orderNote.length}/500
+                </p>
+              </div>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-graphite">
+                Optional. Add delivery instructions for the courier.
+              </p>
+              <textarea
+                aria-label="Order note"
+                value={orderNote}
+                disabled={selectionDisabled}
+                onChange={(event) => {
+                  setOrderNote(event.target.value.slice(0, 500))
+                  setQuoteNotice(undefined)
+                }}
+                placeholder="Add special instructions for your order..."
+                rows={2}
+                maxLength={500}
+                className="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-[13.5px] text-ink placeholder:text-ash focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
+              />
+            </section>
+
+            {/* Provider */}
+            <section
+              aria-labelledby="checkout-provider-heading"
+              className="border-t border-line pt-5"
+            >
+              <h2 id="checkout-provider-heading" className="eyebrow text-ink">
+                Shipping provider
+              </h2>
               {providersLoading ? (
-                <p className="mt-3 text-sm text-graphite" role="status">Loading shipping providers…</p>
+                <p className="mt-2.5 text-sm text-graphite" role="status">
+                  Loading shipping providers…
+                </p>
               ) : providers.error ? (
-                <div className="mt-3">
+                <div className="mt-2.5">
                   <FormError message={toUserMessage(providers.error)} />
-                  <button type="button" className="mt-2 text-sm underline" onClick={providers.refetch}>Try again</button>
+                  <button
+                    type="button"
+                    className="mt-2 text-sm underline"
+                    onClick={providers.refetch}
+                  >
+                    Try again
+                  </button>
                 </div>
               ) : providers.data?.length ? (
-                <fieldset className="mt-4 space-y-3">
-                  <legend className="sr-only">Choose a shipping provider</legend>
+                <fieldset className="mt-3 space-y-2.5">
+                  <legend className="sr-only">
+                    Choose a shipping provider
+                  </legend>
                   {providers.data.map((provider) => (
                     <ProviderChoice
                       key={provider.id}
@@ -538,48 +684,99 @@ const ReviewAndPlace = () => {
                   ))}
                 </fieldset>
               ) : (
-                <div className="mt-3">
-                  <p className="text-sm text-graphite">No shipping providers are currently available.</p>
-                  <button type="button" className="mt-2 text-sm underline" onClick={providers.refetch}>Try again</button>
+                <div className="mt-2.5">
+                  <p className="text-sm text-graphite">
+                    No shipping providers are currently available.
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-2 text-sm underline"
+                    onClick={providers.refetch}
+                  >
+                    Try again
+                  </button>
                 </div>
               )}
             </section>
 
-            <section aria-labelledby="checkout-coupon-heading" className="border-t border-line pt-6">
-              <h2 id="checkout-coupon-heading" className="eyebrow text-ink">Coupon code</h2>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <input
-                  aria-label="Coupon code"
-                  value={couponDraft}
-                  disabled={selectionDisabled || couponPending}
-                  onChange={(event) => setCouponDraft(event.target.value)}
-                  placeholder="Enter coupon code"
-                  className="h-11 flex-1 border border-line bg-paper px-3.5 text-base text-ink placeholder:text-ash focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 md:text-[15px]"
-                />
-                <Action type="button" size="sm" disabled={selectionDisabled || couponPending || couponDraft.trim() === ''} onClick={applyCoupon}>
-                  {couponPending ? 'Applying…' : 'Apply coupon'}
-                </Action>
-                {appliedCouponCode && (
-                  <Action type="button" variant="outline" size="sm" disabled={selectionDisabled || couponPending} onClick={removeCoupon}>
-                    Remove
-                  </Action>
-                )}
+            {/* Coupon — styled input + plain buttons */}
+            <section
+              aria-labelledby="checkout-coupon-heading"
+              className="border-t border-line pt-5"
+            >
+              <h2 id="checkout-coupon-heading" className="eyebrow text-ink">
+                Coupon code
+              </h2>
+
+              <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <div className="relative w-full sm:flex-1">
+                  <input
+                    aria-label="Coupon code"
+                    value={couponDraft}
+                    disabled={selectionDisabled || couponPending}
+                    onChange={(event) => setCouponDraft(event.target.value)}
+                    placeholder="Enter coupon code"
+                    className="h-12 w-full rounded-xl border border-line bg-paper px-4 text-[14px] text-ink placeholder:text-ash transition-colors focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 disabled:opacity-60"
+                  />
+                </div>
+
+                <div className="flex w-full gap-2 sm:w-auto sm:shrink-0">
+                  <button
+                    type="button"
+                    disabled={
+                      selectionDisabled ||
+                      couponPending ||
+                      couponDraft.trim() === ''
+                    }
+                    onClick={applyCoupon}
+                    className="inline-flex h-12 flex-1 items-center justify-center rounded-xl bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+                  >
+                    {couponPending ? 'Applying…' : 'Apply coupon'}
+                  </button>
+
+                  {appliedCouponCode && (
+                    <button
+                      type="button"
+                      disabled={selectionDisabled || couponPending}
+                      onClick={removeCoupon}
+                      className="inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-line bg-paper px-5 text-[13px] font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
-              {quoteError !== undefined && appliedCouponCode && <p className="mt-2 text-sm text-signal" role="alert">{toUserMessage(quoteError)}</p>}
+
+              {quoteError !== undefined && appliedCouponCode && (
+                <p className="mt-2 text-sm text-signal" role="alert">
+                  {toUserMessage(quoteError)}
+                </p>
+              )}
             </section>
 
-            <section aria-labelledby="checkout-currency-heading" className="border-t border-line pt-6">
-              <h2 id="checkout-currency-heading" className="eyebrow text-ink">Currency</h2>
-              <p className="mt-2 text-xs leading-relaxed text-graphite">
-                Prices are priced in USD. KHR totals are converted from the admin-configured rate at quote time and locked into the quote.
+            {/* Currency */}
+            <section
+              aria-labelledby="checkout-currency-heading"
+              className="border-t border-line pt-5"
+            >
+              <h2 id="checkout-currency-heading" className="eyebrow text-ink">
+                Currency
+              </h2>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-graphite">
+                Prices are priced in USD. KHR totals are converted from the
+                admin-configured rate at quote time and locked into the quote.
               </p>
-              <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
-                <legend className="sr-only">Choose a checkout currency</legend>
+              <fieldset className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <legend className="sr-only">
+                  Choose a checkout currency
+                </legend>
                 {CHECKOUT_CURRENCY_OPTIONS.map((option) => (
                   <label
                     key={option.value}
-                    className={`flex cursor-pointer items-start gap-3 border p-4 transition-colors ${
-                      currency === option.value ? 'border-ink bg-bone' : 'border-line hover:border-graphite'
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                      currency === option.value
+                        ? 'border-ink bg-bone'
+                        : 'border-line hover:border-graphite'
                     } ${selectionDisabled ? 'opacity-70' : ''}`}
                   >
                     <input
@@ -595,26 +792,50 @@ const ReviewAndPlace = () => {
                       className="mt-1 size-4 shrink-0 accent-ink"
                     />
                     <span>
-                      <span className="block text-sm font-semibold text-ink">{option.label}</span>
-                      <span className="mt-1 block text-xs leading-relaxed text-graphite">{option.hint}</span>
+                      <span className="block text-[13.5px] font-semibold text-ink">
+                        {option.label}
+                      </span>
+                      <span className="mt-0.5 block text-[11.5px] leading-relaxed text-graphite">
+                        {option.hint}
+                      </span>
                     </span>
                   </label>
                 ))}
               </fieldset>
             </section>
 
-            <section aria-labelledby="checkout-payment-heading" className="border-t border-line pt-6">
-              <h2 id="checkout-payment-heading" className="eyebrow text-ink">Payment method</h2>
-              <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
-                <legend className="sr-only">Choose a payment method</legend>
-                {([
-                  [CHECKOUT_PAYMENT_METHOD.ABA_PAYWAY, 'ABA PayWay', 'Pay securely using a QR code.'],
-                  [CHECKOUT_PAYMENT_METHOD.COD, 'Cash on Delivery', 'Pay when the order is delivered.'],
-                ] as const).map(([method, label, description]) => (
+            {/* Payment */}
+            <section
+              aria-labelledby="checkout-payment-heading"
+              className="border-t border-line pt-5"
+            >
+              <h2 id="checkout-payment-heading" className="eyebrow text-ink">
+                Payment method
+              </h2>
+              <fieldset className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <legend className="sr-only">
+                  Choose a payment method
+                </legend>
+                {(
+                  [
+                    [
+                      CHECKOUT_PAYMENT_METHOD.ABA_PAYWAY,
+                      'ABA PayWay',
+                      'Pay securely using a QR code.',
+                    ],
+                    [
+                      CHECKOUT_PAYMENT_METHOD.COD,
+                      'Cash on Delivery',
+                      'Pay when the order is delivered.',
+                    ],
+                  ] as const
+                ).map(([method, label, description]) => (
                   <label
                     key={method}
-                    className={`flex cursor-pointer items-start gap-3 border p-4 transition-colors ${
-                      paymentMethod === method ? 'border-ink bg-bone' : 'border-line hover:border-graphite'
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                      paymentMethod === method
+                        ? 'border-ink bg-bone'
+                        : 'border-line hover:border-graphite'
                     } ${selectionDisabled ? 'opacity-70' : ''}`}
                   >
                     <input
@@ -630,32 +851,55 @@ const ReviewAndPlace = () => {
                       className="mt-1 size-4 shrink-0 accent-ink"
                     />
                     <span>
-                      <span className="block text-sm font-semibold text-ink">{label}</span>
-                      <span className="mt-1 block text-xs leading-relaxed text-graphite">{description}</span>
+                      <span className="block text-[13.5px] font-semibold text-ink">
+                        {label}
+                      </span>
+                      <span className="mt-0.5 block text-[11.5px] leading-relaxed text-graphite">
+                        {description}
+                      </span>
                     </span>
                   </label>
                 ))}
               </fieldset>
             </section>
 
+            {/* COD eligibility */}
             {isCod && (
-              <section aria-labelledby="checkout-cod-eligibility-heading" className="border-t border-line pt-6">
-                <h2 id="checkout-cod-eligibility-heading" className="eyebrow text-ink">Cash on Delivery eligibility</h2>
-                <p className="mt-2 text-xs leading-relaxed text-graphite">
-                  Eligibility is checked against the standardized location saved with your delivery address. You do not need to choose a separate area.
+              <section
+                aria-labelledby="checkout-cod-eligibility-heading"
+                className="border-t border-line pt-5"
+              >
+                <h2
+                  id="checkout-cod-eligibility-heading"
+                  className="eyebrow text-ink"
+                >
+                  Cash on Delivery eligibility
+                </h2>
+                <p className="mt-1.5 text-[11.5px] leading-relaxed text-graphite">
+                  Eligibility is checked against the standardized location saved
+                  with your delivery address. You do not need to choose a
+                  separate area.
                 </p>
                 {!selectedProviderSupportsCod && (
-                  <p className="mt-3 text-sm text-signal" role="alert">
-                    The selected shipping provider does not support Cash on Delivery. Choose another provider or payment method.
+                  <p className="mt-2 text-sm text-signal" role="alert">
+                    The selected shipping provider does not support Cash on
+                    Delivery. Choose another provider or payment method.
                   </p>
                 )}
                 {selectedAddress?.countryCode === 'KH' &&
                   selectedAddress.administrativeLocationPath === null && (
-                    <div className="mt-3 space-y-3">
+                    <div className="mt-2 space-y-2.5">
                       <p className="text-sm text-signal" role="alert">
-                        This Cambodia address needs a canonical province or municipality before Cash on Delivery can be checked. District and commune are entered as text in your address.
+                        This Cambodia address needs a canonical province or
+                        municipality before Cash on Delivery can be checked.
+                        District and commune are entered as text in your
+                        address.
                       </p>
-                      <Action to="/account/addresses" size="sm" variant="outline">
+                      <Action
+                        to="/account/addresses"
+                        size="sm"
+                        variant="outline"
+                      >
                         Update delivery address
                       </Action>
                     </div>
@@ -665,123 +909,206 @@ const ReviewAndPlace = () => {
           </div>
         </Panel>
 
-        <div className="space-y-5">
-          <Panel>
-            <PanelHeader title="Server quote" />
-            {displayedQuote ? (
-              <div className="p-6">
-                <p className="text-sm font-semibold text-ink">{displayedQuote.shippingProvider.name}</p>
-                <p className="mt-1 text-xs text-graphite">
-                  {displayedQuote.paymentMethod === CHECKOUT_PAYMENT_METHOD.COD
-                    ? `Cash on Delivery · ${displayedQuote.administrativeLocationPath?.map(administrativeLocationName).join(', ') ?? 'Address location'}`
-                    : 'ABA PayWay'}
-                </p>
-                <ul className="mt-5 divide-y divide-line-soft border-y border-line-soft">
-                  {displayedQuote.items.map((item) => (
-                    <li key={item.variantId} className="py-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-ink">{item.productName}</p>
-                          <p className="mt-1 font-mono text-xs text-graphite">{item.sku}</p>
-                          {item.variantOptions.length > 0 && (
-                            <ul className="mt-3 flex flex-wrap gap-2">
-                              {item.variantOptions.map((option) => (
-                                <li
-                                  key={`${option.optionName}-${option.optionValue}`}
-                                  className="border border-line bg-bone px-2 py-1 text-[12px] text-graphite"
-                                >
-                                  {option.optionName}: {option.optionValue}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                          <p className="mt-1 text-xs text-graphite">
-                            {item.quantity} × {formatMoney(item.unitPrice, displayedQuote.currency)}
-                          </p>
+        {/* RIGHT: Quote summary — appears FIRST on mobile */}
+        <div className="order-first min-w-0 space-y-4 lg:order-none">
+          <div className="lg:sticky lg:top-24">
+            <Panel>
+              <PanelHeader title="Server quote" />
+              {displayedQuote ? (
+                <div className="p-4 sm:p-6">
+                  <p className="text-sm font-semibold text-ink">
+                    {displayedQuote.shippingProvider.name}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-graphite">
+                    {displayedQuote.paymentMethod === CHECKOUT_PAYMENT_METHOD.COD
+                      ? `Cash on Delivery · ${displayedQuote.administrativeLocationPath?.map(administrativeLocationName).join(', ') ?? 'Address location'}`
+                      : 'ABA PayWay'}
+                  </p>
+                  <ul className="mt-4 divide-y divide-line-soft border-y border-line-soft">
+                    {displayedQuote.items.map((item) => (
+                      <li key={item.variantId} className="py-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-medium text-ink">
+                              {item.productName}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[11px] text-graphite">
+                              {item.sku}
+                            </p>
+                            {item.variantOptions.length > 0 && (
+                              <ul className="mt-2 flex flex-wrap gap-1.5">
+                                {item.variantOptions.map((option) => (
+                                  <li
+                                    key={`${option.optionName}-${option.optionValue}`}
+                                    className="border border-line bg-bone px-1.5 py-0.5 text-[11px] text-graphite"
+                                  >
+                                    {option.optionName}: {option.optionValue}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                            <p className="mt-1 text-[11.5px] text-graphite">
+                              {item.quantity} ×{' '}
+                              {formatMoney(
+                                item.unitPrice,
+                                displayedQuote.currency,
+                              )}
+                            </p>
+                          </div>
+                          <Money
+                            amount={item.lineTotal}
+                            currency={displayedQuote.currency}
+                            className="shrink-0 font-mono text-[13px]"
+                          />
                         </div>
-                        <Money amount={item.lineTotal} currency={displayedQuote.currency} className="shrink-0 font-mono text-sm" />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <dl className="mt-4 space-y-3">
-                  <DefinitionRow label="Subtotal"><Money amount={displayedQuote.subtotal} currency={displayedQuote.currency} /></DefinitionRow>
-                  <DefinitionRow label="Shipping"><Money amount={displayedQuote.shippingFee} currency={displayedQuote.currency} /></DefinitionRow>
-                  <DefinitionRow label="Discount"><Money amount={displayedQuote.discountAmount} currency={displayedQuote.currency} /></DefinitionRow>
-                  <DefinitionRow label="Total"><Money amount={displayedQuote.totalAmount} currency={displayedQuote.currency} emphasis="total" /></DefinitionRow>
-                </dl>
-                {displayedQuote.currency === CHECKOUT_CURRENCY.KHR && displayedQuote.fxRateUsdToKhr && (
-                  <p className="mt-4 text-xs leading-relaxed text-graphite">
-                    FX locked: 1 USD = {displayedQuote.fxRateUsdToKhr} KHR
-                    {displayedQuote.fxRateCapturedAt
-                      ? ` (${new Date(displayedQuote.fxRateCapturedAt).toLocaleString()})`
-                      : ''}
-                    . USD mirrors: subtotal {formatMoney(displayedQuote.subtotalUsd ?? '0.00', 'USD')}, shipping{' '}
-                    {formatMoney(displayedQuote.shippingFeeUsd ?? '0.00', 'USD')}, total{' '}
-                    {formatMoney(displayedQuote.totalAmountUsd ?? '0.00', 'USD')}.
+                      </li>
+                    ))}
+                  </ul>
+                  <dl className="mt-3 space-y-2">
+                    <DefinitionRow label="Subtotal">
+                      <Money
+                        amount={displayedQuote.subtotal}
+                        currency={displayedQuote.currency}
+                      />
+                    </DefinitionRow>
+                    <DefinitionRow label="Shipping">
+                      <Money
+                        amount={displayedQuote.shippingFee}
+                        currency={displayedQuote.currency}
+                      />
+                    </DefinitionRow>
+                    <DefinitionRow label="Discount">
+                      <Money
+                        amount={displayedQuote.discountAmount}
+                        currency={displayedQuote.currency}
+                      />
+                    </DefinitionRow>
+                    <DefinitionRow label="Total">
+                      <Money
+                        amount={displayedQuote.totalAmount}
+                        currency={displayedQuote.currency}
+                        emphasis="total"
+                      />
+                    </DefinitionRow>
+                  </dl>
+                  {displayedQuote.currency === CHECKOUT_CURRENCY.KHR &&
+                    displayedQuote.fxRateUsdToKhr && (
+                      <p className="mt-3 text-[11px] leading-relaxed text-graphite">
+                        FX locked: 1 USD = {displayedQuote.fxRateUsdToKhr} KHR
+                        {displayedQuote.fxRateCapturedAt
+                          ? ` (${new Date(displayedQuote.fxRateCapturedAt).toLocaleString()})`
+                          : ''}
+                        . USD mirrors: subtotal{' '}
+                        {formatMoney(displayedQuote.subtotalUsd ?? '0.00', 'USD')},
+                        shipping{' '}
+                        {formatMoney(
+                          displayedQuote.shippingFeeUsd ?? '0.00',
+                          'USD',
+                        )}
+                        , total{' '}
+                        {formatMoney(
+                          displayedQuote.totalAmountUsd ?? '0.00',
+                          'USD',
+                        )}
+                        .
+                      </p>
+                    )}
+                  {(displayedQuote.appliedCoupon ||
+                    displayedQuote.appliedAutomaticPromotion) && (
+                    <div className="mt-3 border-t border-line pt-2.5 text-[12px] text-graphite">
+                      {displayedQuote.appliedCoupon && (
+                        <p>
+                          Coupon applied:{' '}
+                          <span className="font-medium text-ink">
+                            {displayedQuote.appliedCoupon.name}
+                          </span>
+                        </p>
+                      )}
+                      {displayedQuote.appliedAutomaticPromotion && (
+                        <p className="mt-0.5">
+                          Automatic promotion:{' '}
+                          <span className="font-medium text-ink">
+                            {displayedQuote.appliedAutomaticPromotion.name}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <p className="mt-3 text-[11px] text-graphite">
+                    Quote expires{' '}
+                    {new Date(displayedQuote.expiresAt).toLocaleTimeString()}.
                   </p>
-                )}
-                {(displayedQuote.appliedCoupon || displayedQuote.appliedAutomaticPromotion) && (
-                  <div className="mt-4 border-t border-line pt-3 text-[13px] text-graphite">
-                    {displayedQuote.appliedCoupon && <p>Coupon applied: <span className="font-medium text-ink">{displayedQuote.appliedCoupon.name}</span></p>}
-                    {displayedQuote.appliedAutomaticPromotion && <p className="mt-1">Automatic promotion: <span className="font-medium text-ink">{displayedQuote.appliedAutomaticPromotion.name}</span></p>}
-                  </div>
-                )}
-                <p className="mt-4 text-xs text-graphite">
-                  Quote expires {new Date(displayedQuote.expiresAt).toLocaleTimeString()}.
-                </p>
-                {quoteExpired && (
-                  <p className="mt-2 text-sm text-signal" role="status">
-                    {activeAttempt
-                      ? 'This attempt has an expired quote. Retrying uses the same quote and key to safely check whether an order was created.'
-                      : 'Quote expired. Refreshing the server quote; review its total before submitting.'}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="p-6">
-                {cart.isRefreshing ? (
-                  <p className="text-sm text-graphite" role="status">Refreshing your bag before quoting…</p>
-                ) : quoteLoading ? (
-                  <p className="text-sm text-graphite" role="status">Calculating your server quote…</p>
-                ) : quoteError ? (
-                  <>
-                    <FormError message={toUserMessage(quoteError)} />
-                    <button type="button" className="mt-3 text-sm underline" onClick={refetchQuote}>
-                      Refresh quote
-                    </button>
-                  </>
-                ) : (
-                  <p className="text-sm leading-relaxed text-graphite">
-                    Select a saved address, an available provider, and a payment method to request a quote.
-                  </p>
-                )}
-              </div>
-            )}
+                  {quoteExpired && (
+                    <p className="mt-2 text-[12.5px] text-signal" role="status">
+                      {activeAttempt
+                        ? 'This attempt has an expired quote. Retrying uses the same quote and key to safely check whether an order was created.'
+                        : 'Quote expired. Refreshing the server quote; review its total before submitting.'}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="p-4 sm:p-6">
+                  {cart.isRefreshing ? (
+                    <p className="text-sm text-graphite" role="status">
+                      Refreshing your bag before quoting…
+                    </p>
+                  ) : quoteLoading ? (
+                    <p className="text-sm text-graphite" role="status">
+                      Calculating your server quote…
+                    </p>
+                  ) : quoteError ? (
+                    <>
+                      <FormError message={toUserMessage(quoteError)} />
+                      <button
+                        type="button"
+                        className="mt-2 text-sm underline"
+                        onClick={refetchQuote}
+                      >
+                        Refresh quote
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-[12.5px] leading-relaxed text-graphite">
+                      Select a saved address, an available provider, and a
+                      payment method to request a quote.
+                    </p>
+                  )}
+                </div>
+              )}
 
-            <div className="border-t border-line p-6">
-              {checkoutBlockedByStock && (
-                <p className="mb-4 text-sm text-signal" role="alert">
-                  Reduce the quantities flagged in your bag before checkout.
-                </p>
-              )}
-              <Action className="w-full" disabled={!canSubmit} onClick={() => void place()}>
-                {checkout.isPlacing
-                  ? 'Submitting your order…'
-                  : activeAttempt
-                    ? 'Retry same checkout attempt'
-                    : 'Place order'}
-              </Action>
-              {activeAttempt && (
-                <p className="mt-3 text-xs leading-relaxed text-graphite">
-                  This retry reuses the same quote and idempotency key. Checkout options are locked until the result is resolved.
-                </p>
-              )}
-            </div>
-          </Panel>
-          <Action to="/account/bag" variant="outline" className="w-full">
-            Return to bag
-          </Action>
+              <div className="border-t border-line p-4 sm:p-6">
+                {checkoutBlockedByStock && (
+                  <p className="mb-3 text-sm text-signal" role="alert">
+                    Reduce the quantities flagged in your bag before checkout.
+                  </p>
+                )}
+                <Action
+                  className="w-full justify-center"
+                  disabled={!canSubmit}
+                  onClick={() => void place()}
+                >
+                  {checkout.isPlacing
+                    ? 'Submitting your order…'
+                    : activeAttempt
+                      ? 'Retry same checkout attempt'
+                      : 'Place order'}
+                </Action>
+                {activeAttempt && (
+                  <p className="mt-2 text-[11.5px] leading-relaxed text-graphite">
+                    This retry reuses the same quote and idempotency key.
+                    Checkout options are locked until the result is resolved.
+                  </p>
+                )}
+              </div>
+            </Panel>
+            <Action
+              to="/account/bag"
+              variant="outline"
+              className="mt-3 w-full justify-center"
+            >
+              Return to bag
+            </Action>
+          </div>
         </div>
       </div>
     </div>
@@ -800,7 +1127,7 @@ const ProviderChoice = ({
   onSelect: () => void
 }) => (
   <label
-    className={`flex cursor-pointer items-start gap-3 border p-4 transition-colors ${
+    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
       selected ? 'border-ink bg-bone' : 'border-line hover:border-graphite'
     } ${disabled ? 'opacity-70' : ''}`}
   >
@@ -815,12 +1142,25 @@ const ProviderChoice = ({
     />
     <span className="min-w-0 flex-1">
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-ink">{provider.name}</span>
-        <Money amount={provider.baseFee} currency="USD" className="font-mono text-sm" />
+        <span className="text-[13.5px] font-semibold text-ink">
+          {provider.name}
+        </span>
+        <Money
+          amount={provider.baseFee}
+          currency="USD"
+          className="font-mono text-[13px]"
+        />
       </span>
-      {provider.description && <span className="mt-1 block text-xs text-graphite">{provider.description}</span>}
-      <span className="mt-2 block text-xs text-graphite">
-        {provider.supportsCod ? 'Cash on Delivery supported' : 'Cash on Delivery not supported'} · Base fee shown in USD
+      {provider.description && (
+        <span className="mt-0.5 block text-[11.5px] text-graphite">
+          {provider.description}
+        </span>
+      )}
+      <span className="mt-1.5 block text-[11px] text-graphite">
+        {provider.supportsCod
+          ? 'Cash on Delivery supported'
+          : 'Cash on Delivery not supported'}{' '}
+        · Base fee shown in USD
       </span>
     </span>
   </label>

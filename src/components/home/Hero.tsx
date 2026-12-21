@@ -230,8 +230,7 @@ export function Hero() {
           transition={{ duration: 0.8, delay: 0.3, ease: EASE }}
         >
           {[
-            ['Men', 'Men', '/men'],
-            ['Women', 'Women', '/women'],
+            ['Show Now', 'Show Now', '/shop'],
           ].map(([long, short, href]) => (
             <a key={href} href={href} className="underline-offset-[6px] decoration-2 hover:underline focus-visible:underline focus-visible:outline-none">
               <span className="hidden sm:inline">{long}</span>
@@ -270,7 +269,7 @@ export function Hero() {
           Wear your story. Oversized tees crafted for the fearless &amp; the free — made to move with you.
         </p>
         <a
-          href="/new"
+          href="/collections/the%20first%20drop"
           className="group relative inline-flex items-center gap-2 rounded-full bg-black px-8 py-3.5 text-[0.85rem] font-semibold uppercase tracking-[0.12em] text-white transition-all duration-300 hover:scale-[1.03] hover:bg-black/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black active:scale-[0.98]"
         >
           Shop the Collection

@@ -27,6 +27,8 @@ export interface CreateCheckoutQuoteRequest {
    */
   currency?: CheckoutCurrency
   couponCode?: string
+  /** Optional delivery instructions (max 500 chars). */
+  customerNote?: string
 }
 
 export interface AppliedPromotion {
@@ -80,6 +82,7 @@ export interface CheckoutQuote {
   discountAmountUsd?: MoneyString
   totalAmountUsd?: MoneyString
   expiresAt: ISODateTime
+  customerNote?: string | null
 }
 
 export interface CheckoutRequest {
