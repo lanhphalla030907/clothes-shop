@@ -1,27 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { useDragScroll } from './useDragScroll'
-
-function LocationDisplay() {
-  const location = useLocation()
-  return <div data-testid="location">{location.pathname}</div>
-}
-
-function Harness() {
-  const drag = useDragScroll()
-  return (
-    <div>
-      <div ref={drag.ref} {...drag.props} data-testid="track" style={{ overflowX: 'auto', width: 200 }}>
-        <a href="/product/p1" data-testid="link" onClick={(e) => {
-          // let react-router Link-less anchor work via normal navigation in test? use a real Link instead
-          e.preventDefault()
-        }}>P1</a>
-      </div>
-      <LocationDisplay />
-    </div>
-  )
-}
 
 afterEach(cleanup)
 

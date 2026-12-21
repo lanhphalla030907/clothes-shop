@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Reveal } from '@/components/ui/Reveal'
 import { SmartImage } from '@/components/ui/SmartImage'
@@ -10,19 +10,26 @@ export function CategorySection() {
   const categories = useCategories()
   const list = categories.data ?? []
   const drag = useDragScroll()
-  const scrollRef = drag.ref
+  const scrollNodeRef = useRef<HTMLDivElement | null>(null)
+  const scrollRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollNodeRef.current = node
+      drag.ref(node)
+    },
+    [drag.ref],
+  )
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
 
   const updateScrollState = useCallback(() => {
-    const el = scrollRef.current
+    const el = scrollNodeRef.current
     if (!el) return
     setCanScrollLeft(el.scrollLeft > 4)
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
-  }, [scrollRef])
+  }, [])
 
   useEffect(() => {
-    const el = scrollRef.current
+    const el = scrollNodeRef.current
     if (!el) return
     updateScrollState()
     el.addEventListener('scroll', updateScrollState, { passive: true })
@@ -32,10 +39,10 @@ export function CategorySection() {
       el.removeEventListener('scroll', updateScrollState)
       resizeObserver.disconnect()
     }
-  }, [updateScrollState, list.length, scrollRef])
+  }, [updateScrollState, list.length])
 
   const scrollBy = (direction: 'left' | 'right') => {
-    const el = scrollRef.current
+    const el = scrollNodeRef.current
     if (!el) return
     const firstCard = el.firstElementChild as HTMLElement | null
     const amount = firstCard ? firstCard.offsetWidth + 16 : el.clientWidth * 0.8

@@ -3,14 +3,13 @@ import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowRight,
+  Clock,
+  ExternalLink,
   Mail,
   MapPin,
+  Minus,
   Phone,
   Plus,
-  Minus,
-  ExternalLink,
-  Clock,
-  MessageCircle,
 } from 'lucide-react'
 import { useStoreSettings } from '@/features/storeSettings/useStoreSettings'
 import { resolveStoreName } from '@/features/storeSettings/defaults'

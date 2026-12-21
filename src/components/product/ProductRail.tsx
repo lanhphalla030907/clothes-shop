@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { ProductCard } from './ProductCard'
@@ -42,7 +42,14 @@ export function ProductRail({
 }: ProductRailProps) {
   void isLoading
   const drag = useDragScroll()
-  const trackRef = drag.ref
+  const trackNodeRef = useRef<HTMLDivElement | null>(null)
+  const trackRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      trackNodeRef.current = node
+      drag.ref(node)
+    },
+    [drag.ref],
+  )
   const [page, setPage] = useState(0)
 
   const layoutFor = useCallback(() => {
@@ -57,7 +64,7 @@ export function ProductRail({
   const totalPages = Math.max(1, Math.ceil(pieces.length / layoutFor().perPage))
 
   const goToPage = useCallback((nextPage: number) => {
-    const el = trackRef.current
+    const el = trackNodeRef.current
     if (!el) return
     const { perPage, gap } = layoutFor()
     const firstCard = el.querySelector<HTMLElement>('[data-card]')
