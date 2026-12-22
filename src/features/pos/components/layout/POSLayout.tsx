@@ -14,7 +14,7 @@ export function POSLayout({ children, catalogue, cart }: POSLayoutProps) {
   return (
     <div className="flex h-svh flex-col bg-gray-50">
       {children}
-      <div className="flex min-h-0 flex-1 relative">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row relative">
         {catalogue}
         {cart}
       </div>

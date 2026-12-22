@@ -260,3 +260,59 @@ describe('POSPage category and currency', () => {
     )
   })
 })
+
+describe('POSPage mobile responsive cart', () => {
+  it('shows persistent bottom checkout bar and opens cart drawer on mobile screens', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    try {
+      const shirt = makeVariant('shirt', 'shirt-black-m', 'SHIRT-BLK-M', [{ optionName: 'Color', optionValue: 'Black' }])
+      fetchPosVariantsMock.mockResolvedValue(response([shirt]))
+      renderPage()
+
+      // Checkout button is visible (disabled when cart is empty)
+      const checkoutBefore = await screen.findByRole('button', { name: /checkout/i })
+      expect((checkoutBefore as HTMLButtonElement).disabled).toBe(true)
+
+      // Add a product
+      fireEvent.click(await screen.findByRole('button', { name: /shirt/i }))
+      fireEvent.click(screen.getByRole('button', { name: /add to sale/i }))
+
+      // Bottom bar shows item count & enabled Checkout button
+      const viewCartBtn = await screen.findByRole('button', { name: /view cart \(1 item\)/i })
+      expect(viewCartBtn).toBeTruthy()
+      const checkoutAfter = screen.getByRole('button', { name: /checkout/i })
+      expect((checkoutAfter as HTMLButtonElement).disabled).toBe(false)
+
+      // Open drawer to inspect items and clear button
+      fireEvent.click(viewCartBtn)
+      expect(screen.getByRole('dialog', { name: 'Current Sale' })).toBeTruthy()
+      expect(screen.getByText('Color: Black')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy()
+
+      // Checkout directly from inside the drawer
+      fireEvent.click(screen.getByRole('button', { name: /checkout/i }))
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
+      await waitFor(() => expect(createPosSaleMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          items: [{ variantId: 'shirt-black-m', quantity: 1 }],
+          paymentMethod: 'CASH',
+          currency: 'USD',
+        }),
+      ))
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
+  })
+})

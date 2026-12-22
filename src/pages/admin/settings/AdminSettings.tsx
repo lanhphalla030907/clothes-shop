@@ -87,16 +87,28 @@ function SectionNavButton({
         aria-hidden
         className={[
           'grid size-8 shrink-0 place-items-center rounded-md border transition-colors',
-          active ? 'border-paper/20 bg-paper/10 text-paper' : 'border-line bg-paper-pure text-graphite group-hover:text-ink',
+          active
+            ? 'border-paper/20 bg-paper/10 text-paper'
+            : 'border-line bg-paper-pure text-graphite group-hover:text-ink',
         ].join(' ')}
       >
         <Icon size={16} strokeWidth={1.8} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={['block text-[13px] font-semibold tracking-[-0.01em]', active ? 'text-paper' : 'text-ink'].join(' ')}>
+        <span
+          className={[
+            'block text-[13px] font-semibold tracking-[-0.01em]',
+            active ? 'text-paper' : 'text-ink',
+          ].join(' ')}
+        >
           {section.label}
         </span>
-        <span className={['mt-0.5 block truncate text-[11px] leading-relaxed', active ? 'text-paper/75' : 'text-graphite'].join(' ')}>
+        <span
+          className={[
+            'mt-0.5 block truncate text-[11px] leading-relaxed',
+            active ? 'text-paper/75' : 'text-graphite',
+          ].join(' ')}
+        >
           {section.description}
         </span>
       </span>
@@ -106,7 +118,9 @@ function SectionNavButton({
         aria-hidden
         className={[
           'hidden shrink-0 transition-transform duration-150 sm:block',
-          active ? 'translate-x-0 text-paper/80' : 'text-ash group-hover:translate-x-0.5 group-hover:text-graphite',
+          active
+            ? 'translate-x-0 text-paper/80'
+            : 'text-ash group-hover:translate-x-0.5 group-hover:text-graphite',
         ].join(' ')}
       />
     </button>
@@ -157,7 +171,7 @@ function SectionContent({
       id={`settings-section-${id}`}
       aria-label={label}
       hidden={!active}
-      className={active ? 'space-y-6' : undefined}
+      className={active ? 'min-w-0 space-y-5 sm:space-y-6' : undefined}
     >
       {children}
     </section>
@@ -178,7 +192,7 @@ function ComingSoonPanel({
   note: string
 }) {
   return (
-    <Panel>
+    <Panel className="min-w-0">
       <PanelHeader
         title={title}
         hint={description}
@@ -189,29 +203,40 @@ function ComingSoonPanel({
           </span>
         }
       />
-      <div className="px-5 py-5 sm:px-6">
-        <div className="flex flex-col gap-5 rounded-xl border border-dashed border-line bg-canvas/50 p-5 sm:flex-row sm:items-start">
-          <div className="grid size-12 shrink-0 place-items-center rounded-xl border border-line bg-paper-pure text-ink shadow-xs">
-            <Icon size={22} strokeWidth={1.6} aria-hidden />
+      <div className="px-4 py-4 sm:px-6 sm:py-5">
+        <div className="flex flex-col gap-4 rounded-xl border border-dashed border-line bg-canvas/50 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5">
+          <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-paper-pure text-ink shadow-xs sm:size-12">
+            <Icon size={20} strokeWidth={1.6} aria-hidden />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold tracking-[-0.01em] text-ink">This section is not available yet</p>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-graphite">{note}</p>
+            <p className="text-[14.5px] font-semibold tracking-[-0.01em] text-ink">
+              This section is not available yet
+            </p>
+            <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-graphite sm:text-[13px]">
+              {note}
+            </p>
           </div>
         </div>
 
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-4 grid gap-2.5 sm:mt-5 sm:grid-cols-2 sm:gap-3">
           {items.map((item) => {
             const ItemIcon = item.icon
             return (
-              <li key={item.label} className="rounded-lg border border-line-soft bg-paper-pure p-4">
+              <li
+                key={item.label}
+                className="min-w-0 rounded-lg border border-line-soft bg-paper-pure p-3.5 sm:p-4"
+              >
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-bone text-graphite">
                     <ItemIcon size={15} strokeWidth={1.7} aria-hidden />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-ink">{item.label}</p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-graphite">{item.detail}</p>
+                    <p className="text-[13px] font-semibold text-ink">
+                      {item.label}
+                    </p>
+                    <p className="mt-1 text-[12px] leading-relaxed text-graphite">
+                      {item.detail}
+                    </p>
                   </div>
                 </div>
               </li>
@@ -225,34 +250,41 @@ function ComingSoonPanel({
 
 function SecurityInfoPanel() {
   return (
-    <Panel>
+    <Panel className="min-w-0">
       <PanelHeader
         title="Security information"
         hint="Good practices that help keep your admin account protected."
       />
-      <div className="px-5 py-5 sm:px-6">
+      <div className="px-4 py-4 sm:px-6 sm:py-5">
         <ul className="space-y-4">
           {[
             {
               title: 'Use a strong, unique password',
-              detail: 'Choose a password you do not reuse on other services. Longer passwords are harder to guess.',
+              detail:
+                'Choose a password you do not reuse on other services. Longer passwords are harder to guess.',
             },
             {
               title: 'Sign out on shared devices',
-              detail: 'If you access the admin studio from a shared computer, sign out when you are finished.',
+              detail:
+                'If you access the admin studio from a shared computer, sign out when you are finished.',
             },
             {
               title: 'Password changes reset sessions',
-              detail: 'When you update your password, active sessions are revoked and you will need to sign in again.',
+              detail:
+                'When you update your password, active sessions are revoked and you will need to sign in again.',
             },
           ].map((item) => (
             <li key={item.title} className="flex gap-3">
               <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-bone text-ink">
                 <ShieldCheck size={13} strokeWidth={1.8} aria-hidden />
               </span>
-              <div>
-                <p className="text-[13px] font-semibold text-ink">{item.title}</p>
-                <p className="mt-1 text-[13px] leading-relaxed text-graphite">{item.detail}</p>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-ink">
+                  {item.title}
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-graphite">
+                  {item.detail}
+                </p>
               </div>
             </li>
           ))}
@@ -264,38 +296,48 @@ function SecurityInfoPanel() {
 
 export default function AdminSettings() {
   const [activeSection, setActiveSection] = useState<SectionId>('account')
-  const active = SECTIONS.find((section) => section.id === activeSection) ?? SECTIONS[0]
+  const active =
+    SECTIONS.find((section) => section.id === activeSection) ?? SECTIONS[0]
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 overflow-x-hidden pb-6 sm:space-y-6">
       <AdminPageHeader
         eyebrow="Workspace"
         title="Settings"
         description="Manage your account, security, and workspace preferences for the LOMOR admin studio."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-        <aside className="lg:sticky lg:top-20">
+      {/* Mobile section tab bar — full width, scrollable, outside sticky sidebar */}
+      <div className="lg:hidden">
+        <nav
+          aria-label="Settings sections"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {SECTIONS.map((section) => (
+            <MobileSectionButton
+              key={section.id}
+              section={section}
+              active={section.id === activeSection}
+              onSelect={setActiveSection}
+            />
+          ))}
+        </nav>
+      </div>
+
+      <div className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+        {/* Desktop sidebar only */}
+        <aside className="hidden lg:sticky lg:top-20 lg:block">
           <Panel className="overflow-hidden">
             <div className="border-b border-line px-4 py-4 sm:px-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">Settings center</p>
-              <p className="mt-1 text-[13px] leading-relaxed text-graphite">Choose a section to manage.</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">
+                Settings center
+              </p>
+              <p className="mt-1 text-[13px] leading-relaxed text-graphite">
+                Choose a section to manage.
+              </p>
             </div>
 
-            <div className="border-b border-line p-3 lg:hidden">
-              <nav aria-label="Settings sections" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-                {SECTIONS.map((section) => (
-                  <MobileSectionButton
-                    key={section.id}
-                    section={section}
-                    active={section.id === activeSection}
-                    onSelect={setActiveSection}
-                  />
-                ))}
-              </nav>
-            </div>
-
-            <nav aria-label="Settings sections" className="hidden p-3 lg:block">
+            <nav aria-label="Settings sections" className="p-3">
               <div className="space-y-1.5">
                 {SECTIONS.map((section) => (
                   <SectionNavButton
@@ -309,18 +351,26 @@ export default function AdminSettings() {
             </nav>
 
             <div className="border-t border-line bg-bone/40 px-4 py-3 sm:px-5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-graphite/70">Current section</p>
-              <p className="mt-1 text-[13px] font-semibold text-ink">{active.label}</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-graphite/70">
+                Current section
+              </p>
+              <p className="mt-1 text-[13px] font-semibold text-ink">
+                {active.label}
+              </p>
             </div>
           </Panel>
         </aside>
 
+        {/* Content */}
         <div className="min-w-0">
           <SectionContent id="account" active={activeSection === 'account'}>
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">My Account</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">
+                My Account
+              </p>
               <p className="text-[13px] leading-relaxed text-graphite">
-                Update your personal details and review your account information.
+                Update your personal details and review your account
+                information.
               </p>
             </div>
             <ProfileSettingsForm />
@@ -329,7 +379,9 @@ export default function AdminSettings() {
 
           <SectionContent id="security" active={activeSection === 'security'}>
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">Security</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">
+                Security
+              </p>
               <p className="text-[13px] leading-relaxed text-graphite">
                 Manage your password and keep your admin access secure.
               </p>
@@ -340,19 +392,28 @@ export default function AdminSettings() {
 
           <SectionContent id="store" active={activeSection === 'store'}>
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">Store Settings</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">
+                Store Settings
+              </p>
               <p className="text-[13px] leading-relaxed text-graphite">
-                Configure your store profile, public contact details, address, and social links.
+                Configure your store profile, public contact details, address,
+                and social links.
               </p>
             </div>
             <StoreSettingsForm />
           </SectionContent>
 
-          <SectionContent id="notifications" active={activeSection === 'notifications'}>
+          <SectionContent
+            id="notifications"
+            active={activeSection === 'notifications'}
+          >
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">Notifications</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">
+                Notifications
+              </p>
               <p className="text-[13px] leading-relaxed text-graphite">
-                Notification preferences will appear here when configurable delivery settings are supported.
+                Notification preferences will appear here when configurable
+                delivery settings are supported.
               </p>
             </div>
             <ComingSoonPanel
@@ -363,33 +424,43 @@ export default function AdminSettings() {
               items={[
                 {
                   label: 'Order alerts',
-                  detail: 'Future controls for new order, cancellation, and payment event notifications.',
+                  detail:
+                    'Future controls for new order, cancellation, and payment event notifications.',
                   icon: Bell,
                 },
                 {
                   label: 'Inventory alerts',
-                  detail: 'Future controls for low-stock and out-of-stock operational warnings.',
+                  detail:
+                    'Future controls for low-stock and out-of-stock operational warnings.',
                   icon: Store,
                 },
                 {
                   label: 'Delivery channels',
-                  detail: 'In-app, email, or push delivery options when preference storage exists.',
+                  detail:
+                    'In-app, email, or push delivery options when preference storage exists.',
                   icon: Globe,
                 },
                 {
                   label: 'Role-aware defaults',
-                  detail: 'Safe defaults so important admin alerts are not accidentally disabled.',
+                  detail:
+                    'Safe defaults so important admin alerts are not accidentally disabled.',
                   icon: ShieldCheck,
                 },
               ]}
             />
           </SectionContent>
 
-          <SectionContent id="preferences" active={activeSection === 'preferences'}>
+          <SectionContent
+            id="preferences"
+            active={activeSection === 'preferences'}
+          >
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">Preferences</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite/80">
+                Preferences
+              </p>
               <p className="text-[13px] leading-relaxed text-graphite">
-                Personal workspace preferences will be available here in a future update.
+                Personal workspace preferences will be available here in a
+                future update.
               </p>
             </div>
             <ComingSoonPanel
@@ -400,22 +471,26 @@ export default function AdminSettings() {
               items={[
                 {
                   label: 'Appearance',
-                  detail: 'Theme selection will be added when the admin interface supports it end to end.',
+                  detail:
+                    'Theme selection will be added when the admin interface supports it end to end.',
                   icon: Palette,
                 },
                 {
                   label: 'Language',
-                  detail: 'Language selection requires application-wide localization support.',
+                  detail:
+                    'Language selection requires application-wide localization support.',
                   icon: Globe,
                 },
                 {
                   label: 'Timezone',
-                  detail: 'Timezone preferences need consistent time handling across the workspace.',
+                  detail:
+                    'Timezone preferences need consistent time handling across the workspace.',
                   icon: Clock3,
                 },
                 {
                   label: 'Date & time format',
-                  detail: 'Display formats will be configurable once shared formatting preferences exist.',
+                  detail:
+                    'Display formats will be configurable once shared formatting preferences exist.',
                   icon: KeyRound,
                 },
               ]}

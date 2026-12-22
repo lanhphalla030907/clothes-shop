@@ -76,7 +76,7 @@ export function ProductCatalogue({
     : 'All Products'
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col bg-gray-50/50">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-gray-50/50">
       {/* Catalogue Toolbar */}
       <div className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
         <div className="flex items-baseline gap-3">
