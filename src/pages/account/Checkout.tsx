@@ -699,7 +699,7 @@ const ReviewAndPlace = () => {
               )}
             </section>
 
-            {/* Coupon — styled input + plain buttons */}
+            {/* Coupon */}
             <section
               aria-labelledby="checkout-coupon-heading"
               className="border-t border-line pt-5"
@@ -909,8 +909,8 @@ const ReviewAndPlace = () => {
           </div>
         </Panel>
 
-        {/* RIGHT: Quote summary — appears FIRST on mobile */}
-        <div className="order-first min-w-0 space-y-4 lg:order-none">
+        {/* RIGHT: Quote summary — stays on the right at lg+, appears at the end on mobile */}
+        <div className="min-w-0 space-y-4 lg:order-none">
           <div className="lg:sticky lg:top-24">
             <Panel>
               <PanelHeader title="Server quote" />

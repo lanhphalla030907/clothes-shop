@@ -100,7 +100,7 @@ export function NotificationCenter() {
         {unread > 0 && <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 font-mono text-[9px] leading-4 text-paper">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && (
-        <section className="absolute right-0 z-[100] mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden border border-line bg-paper shadow-raised" aria-label="Notifications">
+        <section className="fixed inset-x-4 top-16 z-50 w-auto max-w-[calc(100vw-2rem)] overflow-hidden border border-line bg-paper shadow-raised sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[380px]" aria-label="Notifications">
           <header className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="text-[14px] font-semibold text-ink">Notifications</h2>
             <div className="flex items-center gap-2">
@@ -108,7 +108,7 @@ export function NotificationCenter() {
               <button type="button" onClick={() => setOpen(false)} aria-label="Close notifications" className="text-graphite hover:text-ink"><X size={16} /></button>
             </div>
           </header>
-          <div className="max-h-[min(60vh,32rem)] overflow-y-auto">
+          <div className="max-h-[70vh] overflow-y-auto">
             {loading && <p className="px-4 py-8 text-center text-[13px] text-graphite">Loading notifications…</p>}
             {!loading && error && <p className="px-4 py-8 text-center text-[13px] text-graphite">Notifications could not be loaded.</p>}
             {!loading && !error && items.length === 0 && <p className="px-4 py-8 text-center text-[13px] text-graphite">You’re all caught up.</p>}
