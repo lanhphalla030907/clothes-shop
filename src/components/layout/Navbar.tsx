@@ -55,7 +55,7 @@ export function Navbar() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-80 transition-all duration-400 ease-editorial focus-within:pointer-events-auto focus-within:opacity-100 ${
+        className={`fixed inset-x-0 top-0 z-80 pt-[env(safe-area-inset-top)] transition-all duration-400 ease-editorial focus-within:pointer-events-auto focus-within:opacity-100 ${
           docked
             ? 'border-b border-line bg-paper/95 opacity-100 backdrop-blur-md'
             : 'pointer-events-none border-b border-transparent opacity-0'
@@ -236,7 +236,7 @@ function MobileMenu({
           role="dialog"
           aria-modal="true"
           aria-label="Site menu"
-          className="fixed inset-0 z-[85] flex flex-col overflow-hidden bg-paper lg:hidden"
+          className="fixed inset-0 z-[85] flex flex-col overflow-hidden bg-paper pt-[env(safe-area-inset-top)] lg:hidden"
         >
           <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:h-[4.5rem]">
             <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5" aria-label={`${storeName} — home`}>

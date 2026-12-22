@@ -47,3 +47,28 @@ describe('PWA manifest', () => {
     }
   });
 });
+
+describe('index.html PWA/iOS shell', () => {
+  const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf-8');
+
+  it('has LOMOR branding and PWA metadata', () => {
+    expect(html).toContain('<title>LOMOR | The New Era</title>');
+    expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
+    expect(html).toContain('rel="apple-touch-icon"');
+    expect(html).toContain('name="apple-mobile-web-app-title" content="LOMOR"');
+    expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
+    expect(html).toContain('name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"');
+  });
+
+  it('uses favicons and no Vite favicon reference', () => {
+    expect(html).toContain('href="/favicon.svg"');
+    expect(html).toContain('href="/favicon-32x32.png"');
+    expect(html).toContain('href="/favicon-16x16.png"');
+    expect(html).not.toContain('vite.svg');
+  });
+
+  it('does not use black-translucent status bar style (prevents iOS standalone navbar overlap)', () => {
+    expect(html).not.toContain('black-translucent');
+    expect(html).toContain('name="apple-mobile-web-app-status-bar-style" content="default"');
+  });
+});
